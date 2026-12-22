@@ -1,0 +1,18 @@
+# Derived numbers in docs/handbook/physicell-mads-handbook.tex
+# Every count and live output below is reproducible from the repository on commit v1.0.0.
+
+17 source modules under physicell_mads/ (13 top-level + 4 under ablations/)
+9,847 total lines across physicell_mads/*.py and physicell_mads/ablations/*.py
+9 test modules under tests/ totaling 1,422 lines (33 pytest tests passing against public mads-jax@35f3574)
+11,269 combined source + test lines (wc -l physicell_mads/*.py physicell_mads/ablations/*.py tests/*.py)
+
+# Live outputs from `python examples/worked_example.py` (CPU float64, public mads-jax@35f3574):
+ontology hash prefix: 38e5a024bc2992b3
+opening -> final live tumour (6 steps, 9x9 grid, 16 tumour, 4 immune): 16.0000 -> 13.6119
+group:oxygen_mass max relative drift: 1.51e-16 (abs 3.73e-09)
+group:chemokine_mass max relative drift: 4.37e-11 (abs 4.37e-11)
+group:tumour_cell_lineage max relative drift: 3.55e-16 (abs 2.84e-14)
+group:immune_cell_lineage max relative drift: 2.22e-16 (abs 8.88e-16)
+d(tumour)/d(log immune_kill_rate): AD = -2.061211e+00, FD = -2.061211e+00, rel_err = 8.37e-11
+lm_refit immune_kill_rate recovery: true = 0.133333, recovered = 0.133333
+mads_jax.audit verdict: MADS | C0..C5 all full marks (19 named stand-in sites, 3 agent types, 4 relation kinds)

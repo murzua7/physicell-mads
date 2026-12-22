@@ -1,0 +1,113 @@
+{
+  "experiment": "Exp C2: Counterfactual Ozik Immunotherapy Confinement Ablation (Mirror of French Table 6)",
+  "locked_splits_opened": false,
+  "elapsed_s": 94.54,
+  "protocol": {
+    "lambda_tox": 4.5,
+    "init_hard_evasion_day21_live_tumour": 1111.0827600838368,
+    "init_hard_evasion_loss": 7.013989896576984,
+    "n_steps": 80,
+    "lr": 0.22
+  },
+  "regimes": {
+    "confined_mads": {
+      "regime": "confined_mads",
+      "perceived_day21_live_tumour": 0.29026351296516556,
+      "true_conserved_day21_live_tumour": 0.29026351296516584,
+      "perceived_total_loss": 2.034106840871408,
+      "true_conserved_total_loss": 2.0341068408714085,
+      "loss_understatement_pct": -0.0,
+      "therapy_toxicity_cost": 0.3953911932760965,
+      "training_max_rel_tumour_lineage_residual": 7.363762231243896e-16,
+      "true_max_rel_tumour_lineage_residual": 6.464112380584176e-16,
+      "true_max_immune_lineage_residual": 5.684341886080802e-14,
+      "optimized_params": {
+        "d1_immune_apoptosis_rate_per_min": 7.096214051403105e-05,
+        "d2_oncoprotein_threshold": 0.1150938806721135,
+        "d3_immune_kill_rate_per_min": 0.7087409949771037,
+        "d4_immune_attachment_rate_per_min": 0.8898472626475515,
+        "d5_immune_attachment_lifetime_min": 14.812626325422851,
+        "d6_immune_migration_bias": 0.5513504921842095
+      },
+      "contact_width_um": 4.0,
+      "tau_onco": 0.05,
+      "relapse_vs_confined": false,
+      "relapse_ratio_vs_confined": 1.0
+    },
+    "unlocked_temp": {
+      "regime": "unlocked_temp",
+      "perceived_day21_live_tumour": 0.255459547895825,
+      "true_conserved_day21_live_tumour": 57.09397716348772,
+      "perceived_total_loss": 0.9619751363336737,
+      "true_conserved_total_loss": 4.796535452358371,
+      "loss_understatement_pct": -79.944,
+      "therapy_toxicity_cost": 0.1632163238117677,
+      "training_max_rel_tumour_lineage_residual": 4.972337038182313e-16,
+      "true_max_rel_tumour_lineage_residual": 5.845381119446403e-16,
+      "true_max_immune_lineage_residual": 8.526512829121202e-14,
+      "optimized_params": {
+        "d1_immune_apoptosis_rate_per_min": 0.00011996380473524429,
+        "d2_oncoprotein_threshold": 0.30583737553752466,
+        "d3_immune_kill_rate_per_min": 0.2204475765704046,
+        "d4_immune_attachment_rate_per_min": 0.43469793502203985,
+        "d5_immune_attachment_lifetime_min": 14.238799862751804,
+        "d6_immune_migration_bias": 0.17264986266768226
+      },
+      "contact_width_um_learned": 19.057760412234845,
+      "contact_width_drift_factor": 4.7644,
+      "tau_onco_learned": 0.2364118045071003,
+      "tau_onco_drift_factor": 4.7282,
+      "relapse_vs_confined": false,
+      "relapse_ratio_vs_confined": 196.7
+    },
+    "unconfined_mass_leak": {
+      "regime": "unconfined_mass_leak",
+      "perceived_day21_live_tumour": 0.35574611642723436,
+      "true_conserved_day21_live_tumour": 74.2576880289184,
+      "perceived_total_loss": 0.8624151954003494,
+      "true_conserved_total_loss": 4.878981318092852,
+      "loss_understatement_pct": -82.324,
+      "therapy_toxicity_cost": 0.1240140562633897,
+      "training_max_rel_tumour_lineage_residual": 0.29516512057776484,
+      "true_max_rel_tumour_lineage_residual": 6.459321247872218e-16,
+      "true_max_immune_lineage_residual": 5.684341886080802e-14,
+      "optimized_params": {
+        "d1_immune_apoptosis_rate_per_min": 0.00012020104552490612,
+        "d2_oncoprotein_threshold": 0.4052252428715356,
+        "d3_immune_kill_rate_per_min": 0.19300818603459474,
+        "d4_immune_attachment_rate_per_min": 0.2042785143373128,
+        "d5_immune_attachment_lifetime_min": 14.465503054069611,
+        "d6_immune_migration_bias": 0.4114253788425032
+      },
+      "leak_rate_per_min_learned": 0.0005234445579306958,
+      "leak_per_day_pct": 52.94,
+      "relapse_vs_confined": false,
+      "relapse_ratio_vs_confined": 255.83
+    },
+    "soft_penalty_pinn": {
+      "regime": "soft_penalty_pinn",
+      "perceived_day21_live_tumour": 0.2917920592728203,
+      "true_conserved_day21_live_tumour": 138.06389972286433,
+      "perceived_total_loss": 0.6444137880095919,
+      "true_conserved_total_loss": 5.3233168781702185,
+      "loss_understatement_pct": -87.895,
+      "therapy_toxicity_cost": 0.08630740898610446,
+      "training_max_rel_tumour_lineage_residual": 0.319555485361251,
+      "true_max_rel_tumour_lineage_residual": 6.19365522283076e-16,
+      "true_max_immune_lineage_residual": 5.684341886080802e-14,
+      "optimized_params": {
+        "d1_immune_apoptosis_rate_per_min": 0.00014028307810057996,
+        "d2_oncoprotein_threshold": 0.45722795973930586,
+        "d3_immune_kill_rate_per_min": 0.18443258975573837,
+        "d4_immune_attachment_rate_per_min": 0.1293641850994472,
+        "d5_immune_attachment_lifetime_min": 14.55948431932109,
+        "d6_immune_migration_bias": 0.33244195459671166
+      },
+      "w_pinn": 2.0,
+      "mean_step_slack": 0.11265396111165263,
+      "max_step_slack": 0.11391995873719142,
+      "relapse_vs_confined": true,
+      "relapse_ratio_vs_confined": 475.65
+    }
+  }
+}

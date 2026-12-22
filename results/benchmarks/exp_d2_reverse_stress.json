@@ -1,0 +1,59 @@
+{
+  "experiment": "Exp D2: Biological Reverse Stress Test (Minimal Tumour-Escape Perturbation)",
+  "locked_splits_opened": false,
+  "elapsed_s": 24.05,
+  "opt_wall_s": 16.463,
+  "baseline_controlled_day21_live": 3.0799,
+  "relapse_target_day21_live": 900.0,
+  "uniform_shock": {
+    "l2_norm": 3.5069,
+    "day21_live_smooth": 900.0
+  },
+  "gradient_minimal_shock": {
+    "l2_norm": 2.77097,
+    "shock_norm_reduction_vs_uniform_pct": 20.985,
+    "day21_live_smooth": 900.0,
+    "day21_live_hard_threshold_check": 1347.117,
+    "smooth_vs_hard_live_gap": 447.117,
+    "max_rel_tumour_lineage_residual": 4.703962429249068e-16,
+    "dominant_escape_channel": "ch2_oncoprotein_loss",
+    "channel_breakdown": [
+      {
+        "channel": "ch2_oncoprotein_loss",
+        "delta_optimal": 2.21472,
+        "delta_uniform": 1.43168,
+        "l2_energy_share_pct": 63.88
+      },
+      {
+        "channel": "ch1_tumour_prolif_surge",
+        "delta_optimal": 1.23206,
+        "delta_uniform": 1.43168,
+        "l2_energy_share_pct": 19.77
+      },
+      {
+        "channel": "ch5_kill_resistance",
+        "delta_optimal": 0.86237,
+        "delta_uniform": 1.43168,
+        "l2_energy_share_pct": 9.69
+      },
+      {
+        "channel": "ch4_attachment_shielding",
+        "delta_optimal": 0.54459,
+        "delta_uniform": 1.43168,
+        "l2_energy_share_pct": 3.86
+      },
+      {
+        "channel": "ch3_immune_exhaustion",
+        "delta_optimal": 0.33756,
+        "delta_uniform": 1.43168,
+        "l2_energy_share_pct": 1.48
+      },
+      {
+        "channel": "ch6_chemokine_blindness",
+        "delta_optimal": 0.31799,
+        "delta_uniform": 1.43168,
+        "l2_energy_share_pct": 1.32
+      }
+    ]
+  }
+}

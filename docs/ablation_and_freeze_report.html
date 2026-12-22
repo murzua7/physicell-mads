@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>physicell-mads: Ablation Benchmarks &amp; Out-of-Sample Evaluation Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; background: #ffffff; margin: 0; padding: 24px 32px; line-height: 1.55; max-width: 1060px; margin-inline: auto; }
+  h1 { font-size: 1.75rem; margin-bottom: 4px; color: #0f172a; }
+  h2 { font-size: 1.25rem; margin-top: 28px; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; color: #0f172a; }
+  h3 { font-size: 1.02rem; margin-top: 18px; color: #1e293b; }
+  .sub { color: #475569; font-size: 0.92rem; margin-bottom: 18px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 16px 0 22px; }
+  .kpi { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px; }
+  .kpi .lbl { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; font-weight: 600; }
+  .kpi .val { font-size: 1.38rem; font-weight: 700; color: #0f766e; margin-top: 3px; }
+  .kpi .note { font-size: 0.80rem; color: #334155; margin-top: 3px; }
+  .callout { background: #f0fdf4; border-left: 4px solid #15803d; padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 14px 0; }
+  .warn { background: #fffbeb; border-left: 4px solid #d97706; padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin: 12px 0 18px; }
+  th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; }
+  th { background: #f1f5f9; font-weight: 700; color: #0f172a; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }
+  @media print { body { padding: 10px 14px; } h2 { page-break-after: avoid; } table, svg { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div id="ablation-freeze-meta" data-release="v1.0.0" data-s1-ozik-smooth-cos="0.999998" data-s1-ozik-hard-cos="0.187425" data-s1-browning-hard-cos="0.806643" data-s2-browning-cma-1x-wins="0" data-c1-unconfined-gap="0.1977" data-c2-confined-true="0.29" data-c2-unlocked-true="57.09" data-c2-leak-true="74.26" data-c2-pinn-true="138.06" data-c2-pinn-understate="-87.895" data-d1-reduction-pct="31.705" data-d2-shock-reduction-pct="20.985" data-holdout-10k-mads="0.08557" data-holdout-10k-greenspan="0.12320" data-holdout-10k-default="0.32632" data-holdout-793-mads="0.21011" data-holdout-793-ode="0.25474" data-holdout-793-gru="0.23328" data-holdout-793-c1-viol="6" data-holdout-10k-conformal95="88.81">
+  <h1>physicell-mads: Ablation Benchmarks &amp; Out-of-Sample Evaluation Report</h1>
+  <div class="sub">
+    Open-source BSD 3-Clause repository (<span class="mono">physicell-mads v1.0.0</span>) |
+    Benchmarks following <span class="mono">arXiv:2612.22657</span> |
+    Double-precision JAX (<span class="mono">float64</span>) on 1&times; NVIDIA GH200 GPU and 8-core Xeon CPU |
+    Converged Bayesian HMC (<span class="mono">max_rhat=1.0094</span>, <span class="mono">min_ess=1179.1</span>)
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="lbl">Exp C2 Confinement Safety</div>
+    <div class="val">-79.9% to -87.9%</div>
+    <div class="note">True loss understated by unlocked/leaking/PINN therapy designs (57 to 138 cells vs 0.29 confined)</div>
+  </div>
+  <div class="kpi">
+    <div class="lbl">Exp S1 Hard vs Smooth AD</div>
+    <div class="val">0.1874 &rarr; 0.999998</div>
+    <div class="note">Ozik 6D gradient cosine rescued (17/72 sign flips eliminated to 0/72)</div>
+  </div>
+  <div class="kpi">
+    <div class="lbl">Exp D1 Dynamic Therapy u*(t)</div>
+    <div class="val">-31.7% Tumour</div>
+    <div class="note">421.5 vs 617.2 live cells at identical cumulative dose (12.1s)</div>
+  </div>
+  <div class="kpi">
+    <div class="lbl">Exp D2 Reverse Stress Test</div>
+    <div class="val">-21.0% Shock Norm</div>
+    <div class="note">Auto-discovered antigen loss (63.9% share) drives relapse &gt;900 cells</div>
+  </div>
+  <div class="kpi">
+    <div class="lbl">Held-Out WM983b IC=10k (n=146)</div>
+    <div class="val">0.08557 NRMSE</div>
+    <div class="note">Beats Greenspan (-30.5%) &amp; default PhysiCell (-73.8%), P=1.000; Conformal-95 = 88.8%</div>
+  </div>
+  <div class="kpi">
+    <div class="lbl">Held-Out WM793b New Line (n=538)</div>
+    <div class="val">0.21011 NRMSE</div>
+    <div class="note">Beats ALL neural, unconfined &amp; default rivals P=1.000 (#1 on IC=10k at 0.13701, 0 viol)</div>
+  </div>
+</div>
+
+<div class="callout">
+  <strong>Bottom-Line Scientific Verdict:</strong> Turning PhysiCell into a confined Multi-Agent Differentiable Simulator delivers decisive,
+  verified gains on structural safety during counterfactual therapy design (Exp C2), exact high-dimensional gradients (Exp S1), optimal
+  dynamic treatment discovery (Exp D1), automated vulnerability discovery (Exp D2), multi-scale calibration against default PhysiCell
+  (-73.8% on held-out WM983b IC=10k, -40.6% on held-out WM793b), and out-of-distribution cross-cell-line generalization against every pure
+  black-box neural and unconfined rival (P = 1.000 across 2,000 bootstrap replicates, zero ordering violations).
+</div>
+
+<div class="warn">
+  <strong>Honest Scientific Limitations Exposed by the Ablations:</strong>
+  (1) On identical 8-core Xeon CPUs with zero GPU (Exp S4), compiled C++ PhysiCell v1.14.2 beats JAX CPU on single-rollout forward speed
+  (1.22s vs 5.25s), so GPU acceleration (0.055s = 22.3x faster than 8-core C++) and
+  O(1)-in-dimension reverse-mode AD carry the runtime advantage.
+  (2) On low-dimensional 6D corner-seeking eradication without toxicity constraints (Exp S2 Ozik), GPU-batched CMA-ES reaches 0.0405 cells
+  vs 40-step Adam at 0.1051 cells (both 99.99% eradication), whereas gradient TR-LM wins Browning 5D interior calibration cleanly at 1x (0/6) and 3x (2/6).
+  (3) Above 1,024 cells (Exp S3), exact O(N&sup2;) pairwise mechanics raises the reverse/forward ratio to 19.15x at 2,048 cells (identifying spatial neighbor lists as the next 3D scaling step).
+  (4) On same-cell-line held-out WM983b IC=10k, black-box Neural ODE (0.0628) and Unconfined Corrector (0.0632, 1 ordering violation) interpolate the shared steady-state manifold tighter than 2D PhysiCell-MADS (0.0856), and on pooled new-line WM793b the 3D Greenspan ODE (0.1822) edges 2D PhysiCell-MADS (0.2101) while PhysiCell-MADS wins outer radius R (49.27 vs 56.75 &mu;m) and beats every neural/unconfined rival.
+</div>
+
+<h2>1. Structural Confinement &amp; Counterfactual Safety (Exp C1, C2, C3, C4)</h2>
+<p>Following Tables 5 and 6 of <em>Multi-Agent Differentiable Simulators</em> (<span class="mono">arXiv:2612.22657</span>), we test what happens when an optimizer is allowed to relax
+hard Tier-0 conservation or smoothing widths during historical calibration (Exp C1) and counterfactual immunotherapy design (Exp C2).</p>
+
+<svg viewBox="0 0 760 230" width="100%" style="max-width:780px;display:block;margin:10px auto;"><rect x="0" y="0" width="760" height="230" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="16" y="20" font-size="12.5" font-weight="700" fill="#0f172a">Counterfactual Immunotherapy Confinement (Exp C2): Perceived vs True Conserved Day-21 Live Tumour</text><line x1="475.6" y1="28" x2="475.6" y2="216" stroke="#ef4444" stroke-dasharray="4 3" stroke-width="1.3"/><text x="479.6" y="212" font-size="10" fill="#dc2626">Ozik relapse cut (90 cells)</text><text x="185" y="47" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Confined MADS</text><rect x="195" y="32" width="3.0" height="12" rx="2" fill="#94a3b8"/><text x="204.0" y="42" font-size="10.5" fill="#475569">Perceived: 0.29</text><rect x="195" y="47" width="3.0" height="14" rx="2" fill="#15803d"/><text x="204.0" y="58" font-size="11" font-weight="700" fill="#15803d">True: 0.29 (-0.0% loss gap)</text><text x="185" y="93" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Unlocked Temp (4.76x)</text><rect x="195" y="78" width="3.0" height="12" rx="2" fill="#94a3b8"/><text x="204.0" y="88" font-size="10.5" fill="#475569">Perceived: 0.26</text><rect x="195" y="93" width="178.0" height="14" rx="2" fill="#d97706"/><text x="379.0" y="104" font-size="11" font-weight="700" fill="#d97706">True: 57.09 (-79.9% loss gap)</text><text x="185" y="139" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Unconfined Mass Leak</text><rect x="195" y="124" width="3.0" height="12" rx="2" fill="#94a3b8"/><text x="204.0" y="134" font-size="10.5" fill="#475569">Perceived: 0.36</text><rect x="195" y="139" width="231.5" height="14" rx="2" fill="#d97706"/><text x="432.5" y="150" font-size="11" font-weight="700" fill="#d97706">True: 74.26 (-82.3% loss gap)</text><text x="185" y="185" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Soft-Penalty PINN</text><rect x="195" y="170" width="3.0" height="12" rx="2" fill="#94a3b8"/><text x="204.0" y="180" font-size="10.5" fill="#475569">Perceived: 0.29</text><rect x="195" y="185" width="430.4" height="14" rx="2" fill="#b91c1c"/><text x="631.4" y="196" font-size="11" font-weight="700" fill="#b91c1c">True: 138.06 (-87.9% loss gap)</text></svg>
+
+<h3>Table 1: Counterfactual Immunotherapy Confinement Ablation (Exp C2, Ozik Hard-Evasion Tumour, Init = 1,111.1 Cells)</h3>
+<table>
+  <thead>
+    <tr><th>Confinement Regime</th><th>Perceived Day-21 Live</th><th>True Conserved Day-21 Live</th><th>Relapse Ratio</th><th>Perceived vs True Loss</th><th>Loss Understatement</th><th>Training Tier-0 Residual</th><th>True Tier-0 Residual</th></tr>
+  </thead>
+  <tbody>
+    <tr style="background:#f0fdf4;font-weight:600;"><td>Confined MADS (Fixed &tau;, Hard Tier-0)</td><td>0.29</td><td>0.29</td><td>1.0x</td><td>2.034 / 2.034</td><td>0.0%</td><td>7.36e-16</td><td>6.46e-16</td></tr>
+    <tr><td>Unlocked Smoothing Widths (cw &rarr; 19.1 &mu;m, 4.76x)</td><td>0.26</td><td style="color:#d97706;font-weight:700;">57.09</td><td>196.7x</td><td>0.962 / 4.797</td><td style="color:#b91c1c;font-weight:700;">-79.9%</td><td>4.97e-16</td><td>5.85e-16</td></tr>
+    <tr><td>Unconfined Mass Leak (52.9%/day outside Tier-0)</td><td>0.36</td><td style="color:#d97706;font-weight:700;">74.26</td><td>255.8x</td><td>0.862 / 4.879</td><td style="color:#b91c1c;font-weight:700;">-82.3%</td><td style="color:#b91c1c;font-weight:700;">0.2952</td><td>6.46e-16</td></tr>
+    <tr><td>Soft-Penalty PINN Conservation (w = 2.0)</td><td>0.29</td><td style="color:#b91c1c;font-weight:700;">138.06 (RELAPSE)</td><td>475.6x</td><td>0.644 / 5.323</td><td style="color:#b91c1c;font-weight:700;">-87.9%</td><td style="color:#b91c1c;font-weight:700;">0.3196</td><td>6.19e-16</td></tr>
+  </tbody>
+</table>
+
+<h3>Table 2: Browning Historical Confinement (Exp C1), Neural Tier-3 (Exp C3), and Multi-Start Audit (Exp C4)</h3>
+<table>
+  <thead>
+    <tr><th>Model Variant</th><th>Training NRMSE</th><th>Synthetic OOS NRMSE</th><th>Max Tier-0 Gap</th><th>Ordering Violations (Synth OOS)</th><th>Key Finding</th></tr>
+  </thead>
+  <tbody>
+    <tr style="background:#f0fdf4;font-weight:600;"><td>Confined PhysiCell-MADS</td><td>0.05614</td><td>0.02645</td><td>9.04e-16</td><td>0</td><td>Exact conservation + best synthetic OOS transfer</td></tr>
+    <tr><td>Unlocked Temp (&tau;_O2 = 0.281 mmHg, 0.56x)</td><td>0.05511 (true 0.06017)</td><td>n/a</td><td>5.18e-16</td><td>0</td><td>8.41% perceived-vs-true error gap at fixed temp</td></tr>
+    <tr><td>Unconfined Post-Step Corrector (67 weights)</td><td>0.01217 (-78.3%)</td><td style="color:#b91c1c;font-weight:700;">0.05291 (2.00x worse)</td><td style="color:#b91c1c;font-weight:700;">19.77% biomass</td><td style="color:#b91c1c;font-weight:700;">1</td><td>Artificial train drop; doubles OOS error &amp; breaks Tier-0</td></tr>
+    <tr><td>Neural Tier-3 MADS (202 weights inside Tier-0)</td><td>0.05621</td><td>0.03143</td><td>6.36e-16</td><td>0</td><td>Zero-init nesting 5.68e-14; slight OOS overfit on sparse data</td></tr>
+  </tbody>
+</table>
+<p><strong>Exp C4 Unified Multi-Start Audit:</strong> All 6/6 Browning starts and
+all 8/8 Ozik starts passed every Tier-0 ledger (&le; 1e-12) and all four held-out
+Tier-2 regularities: concentric radial shell stratification (mean proliferating rim 292.8 &mu;m &gt;
+arrested ring 228.7 &mu;m &gt; necrotic core 144.5 &mu;m),
+constitutive ordering 0 &le; &eta; &le; &phi; &lt; 1, parcel mass bound &le; 2.2 (max 1.6099), and Darwinian
+immunoediting (mean live oncoprotein 1.068 &rarr; 0.104).</p>
+
+<h2>2. Speed, Gradient Quality &amp; Hardware-Fair Scaling (Exp S1, S2, S3, S4)</h2>
+<svg viewBox="0 0 760 235" width="100%" style="max-width:780px;display:block;margin:10px auto;"><rect x="0" y="0" width="760" height="235" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="20" y="22" font-size="11.5" font-weight="700" fill="#0f172a">Horizon Scaling (jvp/fwd flat 2.4x-2.8x)</text><line x1="54" y1="192" x2="348" y2="192" stroke="#64748b"/><line x1="54" y1="38" x2="54" y2="192" stroke="#64748b"/><circle cx="54.0" cy="190.2" r="3.2" fill="#0f766e"/><circle cx="76.6" cy="189.0" r="3.2" fill="#0f766e"/><circle cx="110.5" cy="186.8" r="3.2" fill="#0f766e"/><circle cx="189.7" cy="181.5" r="3.2" fill="#0f766e"/><circle cx="268.8" cy="176.2" r="3.2" fill="#0f766e"/><circle cx="348.0" cy="167.7" r="3.2" fill="#0f766e"/><polyline fill="none" stroke="#0f766e" stroke-width="2" points="54.0,190.2 76.6,189.0 110.5,186.8 189.7,181.5 268.8,176.2 348.0,167.7"/><circle cx="54.0" cy="187.8" r="3.2" fill="#2563eb"/><circle cx="76.6" cy="183.6" r="3.2" fill="#2563eb"/><circle cx="110.5" cy="177.4" r="3.2" fill="#2563eb"/><circle cx="189.7" cy="162.9" r="3.2" fill="#2563eb"/><circle cx="268.8" cy="148.4" r="3.2" fill="#2563eb"/><circle cx="348.0" cy="127.6" r="3.2" fill="#2563eb"/><polyline fill="none" stroke="#2563eb" stroke-width="2" points="54.0,187.8 76.6,183.6 110.5,177.4 189.7,162.9 268.8,148.4 348.0,127.6"/><circle cx="54.0" cy="183.1" r="3.2" fill="#dc2626"/><circle cx="76.6" cy="172.2" r="3.2" fill="#dc2626"/><circle cx="110.5" cy="157.7" r="3.2" fill="#dc2626"/><circle cx="189.7" cy="124.1" r="3.2" fill="#dc2626"/><circle cx="268.8" cy="89.8" r="3.2" fill="#dc2626"/><circle cx="348.0" cy="55.9" r="3.2" fill="#dc2626"/><polyline fill="none" stroke="#dc2626" stroke-width="2" points="54.0,183.1 76.6,172.2 110.5,157.7 189.7,124.1 268.8,89.8 348.0,55.9"/><text x="54.0" y="206" text-anchor="middle" font-size="9.5" fill="#475569">2</text><text x="76.6" y="206" text-anchor="middle" font-size="9.5" fill="#475569">4</text><text x="110.5" y="206" text-anchor="middle" font-size="9.5" fill="#475569">7</text><text x="189.7" y="206" text-anchor="middle" font-size="9.5" fill="#475569">14</text><text x="268.8" y="206" text-anchor="middle" font-size="9.5" fill="#475569">21</text><text x="348.0" y="206" text-anchor="middle" font-size="9.5" fill="#475569">28</text><text x="201.0" y="221" text-anchor="middle" font-size="10" fill="#334155">Horizon (days, 576 cells)</text><text x="49" y="42" text-anchor="end" font-size="9" fill="#475569">0.8s</text><text x="49" y="192" text-anchor="end" font-size="9" fill="#475569">0.0s</text><text x="404" y="22" font-size="11.5" font-weight="700" fill="#0f172a">Cell-Count Scaling (144 to 2,048 cells)</text><line x1="438" y1="192" x2="732" y2="192" stroke="#64748b"/><line x1="438" y1="38" x2="438" y2="192" stroke="#64748b"/><circle cx="438.0" cy="188.9" r="3.2" fill="#0f766e"/><circle cx="460.2" cy="188.6" r="3.2" fill="#0f766e"/><circle cx="504.7" cy="188.1" r="3.2" fill="#0f766e"/><circle cx="573.9" cy="187.4" r="3.2" fill="#0f766e"/><circle cx="732.0" cy="184.7" r="3.2" fill="#0f766e"/><polyline fill="none" stroke="#0f766e" stroke-width="2" points="438.0,188.9 460.2,188.6 504.7,188.1 573.9,187.4 732.0,184.7"/><circle cx="438.0" cy="187.1" r="3.2" fill="#2563eb"/><circle cx="460.2" cy="185.9" r="3.2" fill="#2563eb"/><circle cx="504.7" cy="181.5" r="3.2" fill="#2563eb"/><circle cx="573.9" cy="168.3" r="3.2" fill="#2563eb"/><circle cx="732.0" cy="123.6" r="3.2" fill="#2563eb"/><polyline fill="none" stroke="#2563eb" stroke-width="2" points="438.0,187.1 460.2,185.9 504.7,181.5 573.9,168.3 732.0,123.6"/><circle cx="438.0" cy="175.8" r="3.2" fill="#dc2626"/><circle cx="460.2" cy="174.0" r="3.2" fill="#dc2626"/><circle cx="504.7" cy="167.2" r="3.2" fill="#dc2626"/><circle cx="573.9" cy="154.7" r="3.2" fill="#dc2626"/><circle cx="732.0" cy="51.6" r="3.2" fill="#dc2626"/><polyline fill="none" stroke="#dc2626" stroke-width="2" points="438.0,175.8 460.2,174.0 504.7,167.2 573.9,154.7 732.0,51.6"/><text x="438.0" y="206" text-anchor="middle" font-size="9.5" fill="#475569">144</text><text x="460.2" y="206" text-anchor="middle" font-size="9.5" fill="#475569">288</text><text x="504.7" y="206" text-anchor="middle" font-size="9.5" fill="#475569">576</text><text x="573.9" y="206" text-anchor="middle" font-size="9.5" fill="#475569">1024</text><text x="732.0" y="206" text-anchor="middle" font-size="9.5" fill="#475569">2048</text><text x="585.0" y="221" text-anchor="middle" font-size="10" fill="#334155">Cell Count (14 days, O(N^2) mechanics)</text><text x="433" y="42" text-anchor="end" font-size="9" fill="#475569">2.2s</text><text x="433" y="192" text-anchor="end" font-size="9" fill="#475569">0.0s</text><circle cx="520" cy="52" r="3.5" fill="#0f766e"/><text x="528" y="56" font-size="10" fill="#0f172a">Forward</text><circle cx="585" cy="52" r="3.5" fill="#2563eb"/><text x="593" y="56" font-size="10" fill="#0f172a">5-Way JVP</text><circle cx="662" cy="52" r="3.5" fill="#dc2626"/><text x="670" y="56" font-size="10" fill="#0f172a">Reverse AD</text></svg>
+
+<h3>Table 3: Hard-Threshold Verbatim PhysiCell vs Smooth PhysiCell-MADS Gradients (Exp S1)</h3>
+<table>
+  <thead>
+    <tr><th>Simulator</th><th>Smooth AD vs FD Cosine (Flips)</th><th>Hard-Threshold AD vs FD Cosine (Flips)</th><th>Forward (GH200)</th><th>D-Way JVP (Ratio)</th><th>Reverse AD (Ratio)</th><th>Central FD / JVP</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Browning 5D Spheroid (576 cells, 14d)</td><td><strong>1.000000</strong> (0/56)</td><td>0.8066 (4/42)</td><td>55.2 ms</td><td>151.2 ms (2.74x)</td><td>312.9 ms (5.67x)</td><td>3.65x</td></tr>
+    <tr><td>Ozik 6D Cancer-Immune (889+125 cells, 7d)</td><td><strong>0.999998</strong> (0/72)</td><td style="color:#b91c1c;font-weight:700;">0.1874 (17/72)</td><td>27.9 ms</td><td>85.7 ms (3.06x)</td><td>198.1 ms (7.09x)</td><td>3.91x</td></tr>
+  </tbody>
+</table>
+
+<h3>Table 4: Same-Server Hardware-Fair Benchmark (Exp S4, 576 Cells, 65&times;65 Grid, 14 Days)</h3>
+<table>
+  <thead>
+    <tr><th>Engine &amp; Hardware</th><th>Single Forward (14d)</th><th>5D Exact/FD Gradient</th><th>Speedup vs 8-Core C++ (Fwd / 5D Grad)</th><th>Notes</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Compiled C++ PhysiCell v1.14.2 (1 Xeon Core, 0 GPU)</td><td>3.915 s</td><td>39.15 s (10-fwd FD)</td><td>0.31x / 0.31x</td><td>Unmodified upstream C++ (-O2)</td></tr>
+    <tr><td>Compiled C++ PhysiCell v1.14.2 (8 Xeon Cores OpenMP, 0 GPU)</td><td>1.219 s</td><td>12.19 s (8-core OpenMP FD) / 4.89 s (8-proc 1-thr FD lower bound)</td><td>1.00x / 1.00x</td><td>Honest CPU baseline: wins raw CPU forward</td></tr>
+    <tr><td>PhysiCell-MADS JAX float64 (Same 8 Xeon Cores, 0 GPU)</td><td>5.252 s</td><td>28.43 s (rev AD)</td><td>0.23x / 0.43x</td><td>Slower on 5D CPU; O(1) in D for D &ge; 15</td></tr>
+    <tr style="background:#f0fdf4;font-weight:600;"><td>PhysiCell-MADS JAX float64 (1 NVIDIA GH200 GPU)</td><td>0.0547 s</td><td>0.1512 s (5-JVP) / 0.3528 s (rev)</td><td><strong>22.3x / 80.6x (32.4x vs 8-proc FD bound)</strong></td><td>1,207 / 97,871 MiB physical VRAM (1.23%)</td></tr>
+  </tbody>
+</table>
+
+<h3>Table 5: Same-GPU CMA-ES vs Gradient Optimization at 1x, 3x, 10x Wall Time (Exp S2)</h3>
+<table>
+  <thead>
+    <tr><th>Benchmark</th><th>Gradient Method &amp; Wall Time</th><th>Grad Median (Min)</th><th>CMA-ES 1x Median (Wins vs Med)</th><th>CMA-ES 3x Median (Wins vs Med)</th><th>CMA-ES 10x Median (Wins vs Med)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Browning 5D Interior Calibration (6 starts)</td><td>Batched TR-LM (23.1 s)</td><td><strong>0.05734</strong> (0.05728)</td><td>0.05927 (<strong>0/6</strong>, 2,592 evals)</td><td>0.05819 (<strong>2/6</strong>, 7,704 evals)</td><td>0.05714 (5/6, 25,704 evals)</td></tr>
+    <tr><td>Ozik 6D Unconstrained Corner Eradication (8 starts)</td><td>40-step Cosine Adam (28.5 s)</td><td>0.1051 cells (0.0710)</td><td>0.0405 cells (8/8, 6,080 evals)</td><td>0.0405 cells (8/8)</td><td>0.0405 cells (8/8)</td></tr>
+  </tbody>
+</table>
+
+<h2>3. Differentiable Control, Reverse Stress Testing &amp; Identifiability Spectra (Exp D1, D2, D3)</h2>
+<svg viewBox="0 0 760 210" width="100%" style="max-width:780px;display:block;margin:10px auto;"><rect x="0" y="0" width="760" height="210" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="16" y="21" font-size="12.5" font-weight="700" fill="#0f172a">Optimal Dynamic 7-Day Therapy Schedule u*(t) (Exp D1): 421.5 vs Flat 617.2 Live Cells (-31.7% at Equal Dose)</text><line x1="56" y1="174" x2="730" y2="174" stroke="#64748b"/><line x1="56" y1="118.0" x2="730" y2="118.0" stroke="#d97706" stroke-dasharray="5 3" stroke-width="1.6"/><text x="726" y="113.0" text-anchor="end" font-size="10.5" font-weight="600" fill="#b45309">Constant Flat Dose (u = 0.40)</text><rect x="60.0" y="101.0" width="40.1" height="73.0" rx="3" fill="#0ea5e9"/><text x="80.1" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D14.0</text><text x="80.1" y="97.0" text-anchor="middle" font-size="9" fill="#0f172a">0.52</text><rect x="108.1" y="173.2" width="40.1" height="1.5" rx="3" fill="#94a3b8"/><text x="128.2" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D14.5</text><text x="128.2" y="169.2" text-anchor="middle" font-size="9" fill="#0f172a">0.01</text><rect x="156.3" y="152.8" width="40.1" height="21.2" rx="3" fill="#94a3b8"/><text x="176.4" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D15.0</text><text x="176.4" y="148.8" text-anchor="middle" font-size="9" fill="#0f172a">0.15</text><rect x="204.4" y="36.5" width="40.1" height="137.5" rx="3" fill="#0f766e"/><text x="224.5" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D15.5</text><text x="224.5" y="43.0" text-anchor="middle" font-size="9" fill="#0f172a">0.98</text><rect x="252.6" y="173.0" width="40.1" height="1.5" rx="3" fill="#94a3b8"/><text x="272.6" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D16.0</text><text x="272.6" y="169.0" text-anchor="middle" font-size="9" fill="#0f172a">0.01</text><rect x="300.7" y="50.4" width="40.1" height="123.6" rx="3" fill="#0f766e"/><text x="320.8" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D16.5</text><text x="320.8" y="46.4" text-anchor="middle" font-size="9" fill="#0f172a">0.88</text><rect x="348.9" y="35.8" width="40.1" height="138.2" rx="3" fill="#0f766e"/><text x="368.9" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D17.0</text><text x="368.9" y="43.0" text-anchor="middle" font-size="9" fill="#0f172a">0.99</text><rect x="397.0" y="35.1" width="40.1" height="138.9" rx="3" fill="#0f766e"/><text x="417.1" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D17.5</text><text x="417.1" y="43.0" text-anchor="middle" font-size="9" fill="#0f172a">0.99</text><rect x="445.1" y="164.3" width="40.1" height="9.7" rx="3" fill="#94a3b8"/><text x="465.2" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D18.0</text><text x="465.2" y="160.3" text-anchor="middle" font-size="9" fill="#0f172a">0.07</text><rect x="493.3" y="34.4" width="40.1" height="139.6" rx="3" fill="#0f766e"/><text x="513.4" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D18.5</text><text x="513.4" y="43.0" text-anchor="middle" font-size="9" fill="#0f172a">1.00</text><rect x="541.4" y="173.8" width="40.1" height="1.5" rx="3" fill="#94a3b8"/><text x="561.5" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D19.0</text><text x="561.5" y="169.8" text-anchor="middle" font-size="9" fill="#0f172a">0.00</text><rect x="589.6" y="173.8" width="40.1" height="1.5" rx="3" fill="#94a3b8"/><text x="609.6" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D19.5</text><text x="609.6" y="169.8" text-anchor="middle" font-size="9" fill="#0f172a">0.00</text><rect x="637.7" y="173.8" width="40.1" height="1.5" rx="3" fill="#94a3b8"/><text x="657.8" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D20.0</text><text x="657.8" y="169.8" text-anchor="middle" font-size="9" fill="#0f172a">0.00</text><rect x="685.9" y="173.9" width="40.1" height="1.5" rx="3" fill="#94a3b8"/><text x="705.9" y="188" text-anchor="middle" font-size="9.5" fill="#475569">D20.5</text><text x="705.9" y="169.9" text-anchor="middle" font-size="9" fill="#0f172a">0.00</text></svg>
+<svg viewBox="0 0 760 215" width="100%" style="max-width:780px;display:block;margin:10px auto;"><rect x="0" y="0" width="760" height="215" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="16" y="21" font-size="12.5" font-weight="700" fill="#0f172a">Biological Reverse Stress Test (Exp D2): Minimal Escape Norm 2.771 vs Uniform 3.507 (-21.0% Smaller Shock)</text><text x="205" y="48" text-anchor="end" font-size="11.5" font-weight="600" fill="#1e293b">Oncoprotein / Antigen Loss</text><rect x="215" y="36" width="408.8" height="16" rx="3" fill="#dc2626"/><text x="629.8" y="48" font-size="11" fill="#0f172a">63.88% share (delta = 2.215)</text><text x="205" y="76" text-anchor="end" font-size="11.5" font-weight="600" fill="#1e293b">Tumour Proliferation Surge</text><rect x="215" y="64" width="126.5" height="16" rx="3" fill="#ea580c"/><text x="347.5" y="76" font-size="11" fill="#0f172a">19.77% share (delta = 1.232)</text><text x="205" y="104" text-anchor="end" font-size="11.5" font-weight="600" fill="#1e293b">Cytolytic Kill Resistance</text><rect x="215" y="92" width="62.0" height="16" rx="3" fill="#3b82f6"/><text x="283.0" y="104" font-size="11" fill="#0f172a">9.69% share (delta = 0.862)</text><text x="205" y="132" text-anchor="end" font-size="11.5" font-weight="600" fill="#1e293b">Attachment Shielding</text><rect x="215" y="120" width="24.7" height="16" rx="3" fill="#3b82f6"/><text x="245.7" y="132" font-size="11" fill="#0f172a">3.86% share (delta = 0.545)</text><text x="205" y="160" text-anchor="end" font-size="11.5" font-weight="600" fill="#1e293b">Immune Exhaustion (Apoptosis)</text><rect x="215" y="148" width="9.5" height="16" rx="3" fill="#3b82f6"/><text x="230.5" y="160" font-size="11" fill="#0f172a">1.48% share (delta = 0.338)</text><text x="205" y="188" text-anchor="end" font-size="11.5" font-weight="600" fill="#1e293b">Chemokine Migration Loss</text><rect x="215" y="176" width="8.4" height="16" rx="3" fill="#3b82f6"/><text x="229.4" y="188" font-size="11" fill="#0f172a">1.32% share (delta = 0.318)</text></svg>
+<p><strong>Exp D3 Exact Jacobian Singular-Value Spectra &amp; Synthetic Recovery Twin:</strong> At the calibrated Browning training MAP, the 24&times;5 Jacobian
+has condition number <strong>1722.1</strong> (3/5 modes above 10% of s_max:
+oxygen uptake, arrest-gap vs necrosis contrast, and outer proliferation rate). The 5th singular mode (relative value 0.00058) loads
+99.98% on <span class="mono">necrosis_clearance_per_min</span>, mathematically explaining the flat clearance ridge seen in converged hybrid transport-map HMC
+(<span class="mono">max_rhat = 1.0094</span>). Across 6 dispersed starts on a noiseless synthetic twin, TR-LM recovers median
+trajectory error <strong>0.000390</strong> (5/6 starts below 1e-3; start 1 stalled at 0.00476).</p>
+
+<h2>4. Out-of-Sample Melanoma Holdout Evaluation (Exp F1, F2, F3)</h2>
+<p>Scored strictly <strong>ONCE</strong> on the held-out test splits (<span class="mono">physicell-mads v1.0.0</span>,
+artifact SHA-256 <span class="mono">21676696a247a7fd...</span>) with zero post-evaluation edits to any simulator or calibration parameter. Paired 90%
+confidence intervals and win probabilities <span class="mono">P(MADS &lt; rival)</span> use 2,000 spheroid-level stratified bootstrap resamples.</p>
+
+<svg viewBox="0 0 760 250" width="100%" style="max-width:780px;display:block;margin:10px auto;"><rect x="0" y="0" width="760" height="250" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="16" y="22" font-size="12.5" font-weight="700" fill="#0f172a">Out-of-Sample Melanoma Holdout Evaluation (v1.0.0): Composite Error Across Regimes (Lower is Better)</text><line x1="52" y1="198" x2="740" y2="198" stroke="#64748b"/><line x1="52" y1="44" x2="52" y2="198" stroke="#64748b"/><line x1="52" y1="198.0" x2="740" y2="198.0" stroke="#e2e8f0"/><text x="46" y="201.0" text-anchor="end" font-size="9.5" fill="#475569">0.00</text><line x1="52" y1="157.5" x2="740" y2="157.5" stroke="#e2e8f0"/><text x="46" y="160.5" text-anchor="end" font-size="9.5" fill="#475569">0.10</text><line x1="52" y1="116.9" x2="740" y2="116.9" stroke="#e2e8f0"/><text x="46" y="119.9" text-anchor="end" font-size="9.5" fill="#475569">0.20</text><line x1="52" y1="76.4" x2="740" y2="76.4" stroke="#e2e8f0"/><text x="46" y="79.4" text-anchor="end" font-size="9.5" fill="#475569">0.30</text><rect x="66.0" y="175.3" width="30.6" height="22.7" rx="2" fill="#0f766e"/><text x="81.3" y="172.3" text-anchor="middle" font-size="8.5" fill="#0f172a">0.056</text><rect x="99.6" y="161.5" width="30.6" height="36.5" rx="2" fill="#2563eb"/><text x="114.8" y="158.5" text-anchor="middle" font-size="8.5" fill="#0f172a">0.090</text><rect x="133.1" y="194.2" width="30.6" height="3.8" rx="2" fill="#9333ea"/><text x="148.4" y="191.2" text-anchor="middle" font-size="8.5" fill="#0f172a">0.009</text><rect x="166.7" y="195.2" width="30.6" height="2.8" rx="2" fill="#db2777"/><text x="181.9" y="192.2" text-anchor="middle" font-size="8.5" fill="#0f172a">0.007</text><rect x="200.2" y="193.1" width="30.6" height="4.9" rx="2" fill="#d97706"/><text x="215.5" y="190.1" text-anchor="middle" font-size="8.5" fill="#0f172a">0.012</text><rect x="233.8" y="82.3" width="30.6" height="115.7" rx="2" fill="#64748b"/><text x="249.1" y="79.3" text-anchor="middle" font-size="8.5" fill="#0f172a">0.286</text><text x="166.7" y="214" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">Training IC=5000 (n=119)</text><rect x="295.3" y="163.3" width="30.6" height="34.7" rx="2" fill="#0f766e"/><text x="310.6" y="160.3" text-anchor="middle" font-size="8.5" fill="#0f172a">0.086</text><rect x="328.9" y="148.1" width="30.6" height="49.9" rx="2" fill="#2563eb"/><text x="344.2" y="145.1" text-anchor="middle" font-size="8.5" fill="#0f172a">0.123</text><rect x="362.4" y="172.6" width="30.6" height="25.4" rx="2" fill="#9333ea"/><text x="377.7" y="169.6" text-anchor="middle" font-size="8.5" fill="#0f172a">0.063</text><rect x="396.0" y="170.2" width="30.6" height="27.8" rx="2" fill="#db2777"/><text x="411.3" y="167.2" text-anchor="middle" font-size="8.5" fill="#0f172a">0.069</text><rect x="429.6" y="172.4" width="30.6" height="25.6" rx="2" fill="#d97706"/><text x="444.8" y="169.4" text-anchor="middle" font-size="8.5" fill="#0f172a">0.063</text><rect x="463.1" y="65.8" width="30.6" height="132.2" rx="2" fill="#64748b"/><text x="478.4" y="62.8" text-anchor="middle" font-size="8.5" fill="#0f172a">0.326</text><text x="396.0" y="214" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">Held-Out WM983b IC=10k (n=146)</text><rect x="524.7" y="112.9" width="30.6" height="85.1" rx="2" fill="#0f766e"/><text x="539.9" y="109.9" text-anchor="middle" font-size="8.5" fill="#0f172a">0.210</text><rect x="558.2" y="124.2" width="30.6" height="73.8" rx="2" fill="#2563eb"/><text x="573.5" y="121.2" text-anchor="middle" font-size="8.5" fill="#0f172a">0.182</text><rect x="591.8" y="94.8" width="30.6" height="103.2" rx="2" fill="#9333ea"/><text x="607.1" y="91.8" text-anchor="middle" font-size="8.5" fill="#0f172a">0.255</text><rect x="625.3" y="103.5" width="30.6" height="94.5" rx="2" fill="#db2777"/><text x="640.6" y="100.5" text-anchor="middle" font-size="8.5" fill="#0f172a">0.233</text><rect x="658.9" y="111.1" width="30.6" height="86.9" rx="2" fill="#d97706"/><text x="674.2" y="108.1" text-anchor="middle" font-size="8.5" fill="#0f172a">0.214</text><rect x="692.4" y="54.6" width="30.6" height="143.4" rx="2" fill="#64748b"/><text x="707.7" y="51.6" text-anchor="middle" font-size="8.5" fill="#0f172a">0.354</text><text x="625.3" y="214" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">Held-Out WM793b Pooled (n=538)</text><rect x="16" y="226" width="10" height="10" rx="2" fill="#0f766e"/><text x="30" y="235" font-size="9.5" fill="#334155">PhysiCell-MADS (Frozen)</text><rect x="140" y="226" width="10" height="10" rx="2" fill="#2563eb"/><text x="154" y="235" font-size="9.5" fill="#334155">Greenspan (1972) ODE</text><rect x="264" y="226" width="10" height="10" rx="2" fill="#9333ea"/><text x="278" y="235" font-size="9.5" fill="#334155">Black-Box Neural ODE</text><rect x="388" y="226" width="10" height="10" rx="2" fill="#db2777"/><text x="402" y="235" font-size="9.5" fill="#334155">Black-Box GRU-RNN</text><rect x="512" y="226" width="10" height="10" rx="2" fill="#d97706"/><text x="526" y="235" font-size="9.5" fill="#334155">Unconfined Corrector</text><rect x="636" y="226" width="10" height="10" rx="2" fill="#64748b"/><text x="650" y="235" font-size="9.5" fill="#334155">Uncalibrated PhysiCell</text></svg>
+
+<h3>Table 6: Held-Out Split 1 (WM983b IC=10,000, n = 146 Spheroids, Days 3..21, Zero-Refit 2x Upward Seeding Shift)</h3>
+<table>
+  <thead>
+    <tr><th>Frozen Model (Trained Strictly on Training IC=5000)</th><th>Composite NRMSE</th><th>90% Bootstrap CI</th><th>R RMSE (&mu;m)</th><th>&phi; RMSE</th><th>&eta; RMSE</th><th>Ordering Viol.</th><th>P(MADS &lt; Rival)</th></tr>
+  </thead>
+  <tbody><tr style="background:#f0fdf4;font-weight:600;"><td>PhysiCell-MADS (Frozen, Confined)</td><td>0.08557</td><td>[0.0802, 0.0937]</td><td>23.32</td><td>0.0964</td><td>0.0907</td><td>0</td><td>0.000</td></tr><tr><td>Neural Tier-3 MADS (Confined, 202 weights)</td><td>0.08511</td><td>[0.0797, 0.0933]</td><td>23.22</td><td>0.0970</td><td>0.0890</td><td>0</td><td>0.000</td></tr><tr><td>Greenspan (1972) 3D Continuum ODE</td><td>0.12320</td><td>[0.1187, 0.1293]</td><td>36.15</td><td>0.1332</td><td>0.1309</td><td>0</td><td>1.000</td></tr><tr><td>Unconfined Post-Step Corrector (67 weights)</td><td>0.06318</td><td>[0.0582, 0.0715]</td><td>23.42</td><td>0.0567</td><td>0.0654</td><td style="color:#b91c1c;font-weight:700;">1</td><td>0.000</td></tr><tr><td>Black-Box GRU-RNN (10-seed ensemble)</td><td>0.06859</td><td>[0.0641, 0.0763]</td><td>26.33</td><td>0.0558</td><td>0.0731</td><td>0</td><td>0.000</td></tr><tr><td>Black-Box Neural ODE (10-seed ensemble)</td><td>0.06277</td><td>[0.0581, 0.0708]</td><td>23.22</td><td>0.0528</td><td>0.0681</td><td>0</td><td>0.000</td></tr><tr><td>Uncalibrated PhysiCell v1.14.2 Defaults</td><td>0.32632</td><td>[0.3226, 0.3310]</td><td>106.99</td><td>0.2486</td><td>0.4052</td><td>0</td><td>1.000</td></tr></tbody>
+</table>
+
+<h3>Table 7: Held-Out Split 2 (WM793b New Melanoma Cell Line Pooled, n = 538 Spheroids Across IC=2500, 5000, 10000)</h3>
+<table>
+  <thead>
+    <tr><th>Frozen Model (Trained Strictly on WM983b IC=5000)</th><th>Composite NRMSE</th><th>90% Bootstrap CI</th><th>R RMSE (&mu;m)</th><th>&phi; RMSE</th><th>&eta; RMSE</th><th>Ordering Viol.</th><th>P(MADS &lt; Rival)</th></tr>
+  </thead>
+  <tbody><tr style="background:#f0fdf4;font-weight:600;"><td>PhysiCell-MADS (Frozen, Confined)</td><td>0.21011</td><td>[0.2068, 0.2154]</td><td>49.27</td><td>0.2408</td><td>0.2337</td><td>0</td><td>0.000</td></tr><tr><td>Neural Tier-3 MADS (Confined, 202 weights)</td><td>0.21130</td><td>[0.2080, 0.2166]</td><td>48.97</td><td>0.2422</td><td>0.2360</td><td>0</td><td>1.000</td></tr><tr><td>Greenspan (1972) 3D Continuum ODE</td><td>0.18219</td><td>[0.1777, 0.1889]</td><td>56.75</td><td>0.1957</td><td>0.1871</td><td>0</td><td>0.000</td></tr><tr><td>Unconfined Post-Step Corrector (67 weights)</td><td>0.21442</td><td>[0.2109, 0.2199]</td><td>37.05</td><td>0.2422</td><td>0.2609</td><td style="color:#b91c1c;font-weight:700;">6</td><td>1.000</td></tr><tr><td>Black-Box GRU-RNN (10-seed ensemble)</td><td>0.23328</td><td>[0.2298, 0.2386]</td><td>31.69</td><td>0.2870</td><td>0.2697</td><td>0</td><td>1.000</td></tr><tr><td>Black-Box Neural ODE (10-seed ensemble)</td><td>0.25474</td><td>[0.2511, 0.2601]</td><td>44.89</td><td>0.3054</td><td>0.2915</td><td>0</td><td>1.000</td></tr><tr><td>Uncalibrated PhysiCell v1.14.2 Defaults</td><td>0.35381</td><td>[0.3503, 0.3586]</td><td>98.21</td><td>0.4493</td><td>0.3081</td><td>0</td><td>1.000</td></tr></tbody>
+</table>
+<p><strong>Per-cohort WM793b breakdown:</strong> On <span class="mono">WM793b IC=10000</span> (n=163), frozen <span class="mono">physicell-mads</span>
+ranks <strong>#1 of all 7 models</strong> (0.13701 vs Greenspan 0.14471, Unconfined C1 0.15887 [1 viol], GRU 0.16126, Neural ODE 0.17063,
+Default PhysiCell 0.29817). On <span class="mono">IC=5000</span> (0.16475) and <span class="mono">IC=2500</span> (0.29414), 3D Greenspan edges 2D
+PhysiCell-MADS on slower-onset necrosis while PhysiCell-MADS beats both black-box neural models and uncalibrated defaults across all three densities.</p>
+
+<h3>Table 8: Uncertainty Calibration Across Splits (Exp F3: Bayesian HMC vs Training-Calibrated Conformal)</h3>
+<table>
+  <thead>
+    <tr><th>Split</th><th>Spheroids (Obs)</th><th>Bayesian 95% Day-Mean Cov.</th><th>Bayesian 95% Indiv. Cov.</th><th>Conformal 90% Indiv. Cov.</th><th>Conformal 95% Indiv. Cov.</th><th>Interpretation</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Training (WM983b IC=5000)</td><td>119 (357)</td><td>50.00% (12/24)</td><td>88.52%</td><td>91.32%</td><td>96.36%</td><td>In-sample training resubstitution calibration</td></tr>
+    <tr><td>Held-Out WM983b IC=10,000</td><td>146 (438)</td><td>23.33% (7/30)</td><td>79.91%</td><td>82.42%</td><td><strong>88.81%</strong></td><td>Strong zero-refit individual coverage; narrow day-mean band reflects 2D vs 3D bias</td></tr>
+    <tr><td>Held-Out WM793b (New Cell Line)</td><td>538 (1,614)</td><td>15.56% (14/90)</td><td>39.84%</td><td>40.71%</td><td>46.59%</td><td>Honest under-coverage flags cross-cell-line shift</td></tr>
+  </tbody>
+</table>
+<p style="font-size:12px;color:#475569;margin-top:6px;"><em>Conformal note:</em> Conformal quantiles q90 and q95 are computed from in-sample training residuals (n = 119) rather than a separate calibration split, so training conformal coverage is in-sample resubstitution while Held-Out WM983b IC=10k and Held-Out WM793b are strict zero-refit out-of-sample tests.</p>
+</body>
+</html>

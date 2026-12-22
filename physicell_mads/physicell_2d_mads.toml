@@ -1,0 +1,928 @@
+schema_version = 1
+name = "physicell-2d-cancer-immune-mads"
+
+[opening]
+description = "Hex-packed 2D tumour disc (R=250 um, 889 cells in production) inside 1500 x 1500 um physioxic oxygen bath (38 mmHg) with 125 cytotoxic immune cells seeded in annular ring."
+sources = [
+    "Ghaffarizadeh et al. (2018) PLoS Comput Biol 14(2):e1005991",
+    "Ozik et al. (2019) Mol Syst Des Eng 4(4):747-760",
+    "Browning et al. (2021) eLife 10:e73020 (994 confocal melanoma spheroids)",
+]
+vintage = "2026-12-10"
+
+[quantities."immune_cells.alive_docked"]
+holder = "immune_cells"
+name = "alive_docked"
+kind = "stock"
+unit = "cell-equiv"
+
+[quantities."immune_cells.alive_free"]
+holder = "immune_cells"
+name = "alive_free"
+kind = "stock"
+unit = "cell-equiv"
+
+[quantities."immune_cells.apoptotic"]
+holder = "immune_cells"
+name = "apoptotic"
+kind = "stock"
+unit = "cell-equiv"
+
+[quantities."immune_cells.cleared"]
+holder = "immune_cells"
+name = "cleared"
+kind = "stock"
+unit = "cell-equiv"
+
+[quantities."immune_cells.local_o2"]
+holder = "immune_cells"
+name = "local_o2"
+kind = "signal"
+unit = "mmHg"
+
+[quantities."immune_cells.mot_x"]
+holder = "immune_cells"
+name = "mot_x"
+kind = "signal"
+unit = "um/min"
+
+[quantities."immune_cells.mot_y"]
+holder = "immune_cells"
+name = "mot_y"
+kind = "signal"
+unit = "um/min"
+
+[quantities."immune_cells.o2_taken"]
+holder = "immune_cells"
+name = "o2_taken"
+kind = "stock"
+unit = "mmHg*um^3"
+
+[quantities."immune_cells.pos_x"]
+holder = "immune_cells"
+name = "pos_x"
+kind = "signal"
+unit = "um"
+
+[quantities."immune_cells.pos_y"]
+holder = "immune_cells"
+name = "pos_y"
+kind = "signal"
+unit = "um"
+
+[quantities."immune_cells.vel_x"]
+holder = "immune_cells"
+name = "vel_x"
+kind = "signal"
+unit = "um/min"
+
+[quantities."immune_cells.vel_y"]
+holder = "immune_cells"
+name = "vel_y"
+kind = "signal"
+unit = "um/min"
+
+[quantities."tumour_cells.apoptotic"]
+holder = "tumour_cells"
+name = "apoptotic"
+kind = "stock"
+unit = "cell-equiv"
+
+[quantities."tumour_cells.birth_pool"]
+holder = "tumour_cells"
+name = "birth_pool"
+kind = "stock"
+unit = "cell-equiv"
+
+[quantities."tumour_cells.cleared"]
+holder = "tumour_cells"
+name = "cleared"
+kind = "stock"
+unit = "cell-equiv"
+
+[quantities."tumour_cells.live_prolif"]
+holder = "tumour_cells"
+name = "live_prolif"
+kind = "stock"
+unit = "cell-equiv"
+
+[quantities."tumour_cells.live_quiescent"]
+holder = "tumour_cells"
+name = "live_quiescent"
+kind = "stock"
+unit = "cell-equiv"
+
+[quantities."tumour_cells.local_o2"]
+holder = "tumour_cells"
+name = "local_o2"
+kind = "signal"
+unit = "mmHg"
+
+[quantities."tumour_cells.necrotic"]
+holder = "tumour_cells"
+name = "necrotic"
+kind = "stock"
+unit = "cell-equiv"
+
+[quantities."tumour_cells.o2_taken"]
+holder = "tumour_cells"
+name = "o2_taken"
+kind = "stock"
+unit = "mmHg*um^3"
+
+[quantities."tumour_cells.oncoprotein"]
+holder = "tumour_cells"
+name = "oncoprotein"
+kind = "const"
+unit = "dimensionless p >= 0"
+
+[quantities."tumour_cells.pos_x"]
+holder = "tumour_cells"
+name = "pos_x"
+kind = "signal"
+unit = "um"
+
+[quantities."tumour_cells.pos_y"]
+holder = "tumour_cells"
+name = "pos_y"
+kind = "signal"
+unit = "um"
+
+[quantities."tumour_cells.radius"]
+holder = "tumour_cells"
+name = "radius"
+kind = "signal"
+unit = "um"
+
+[quantities."tumour_cells.vel_x"]
+holder = "tumour_cells"
+name = "vel_x"
+kind = "signal"
+unit = "um/min"
+
+[quantities."tumour_cells.vel_y"]
+holder = "tumour_cells"
+name = "vel_y"
+kind = "signal"
+unit = "um/min"
+
+[quantities."voxels.chem_grad_x"]
+holder = "voxels"
+name = "chem_grad_x"
+kind = "signal"
+unit = "1/um"
+
+[quantities."voxels.chem_grad_y"]
+holder = "voxels"
+name = "chem_grad_y"
+kind = "signal"
+unit = "1/um"
+
+[quantities."voxels.chem_mass"]
+holder = "voxels"
+name = "chem_mass"
+kind = "stock"
+unit = "dimless*um^3"
+
+[quantities."voxels.chem_reservoir"]
+holder = "voxels"
+name = "chem_reservoir"
+kind = "stock"
+unit = "dimless*um^3"
+
+[quantities."voxels.is_dirichlet"]
+holder = "voxels"
+name = "is_dirichlet"
+kind = "const"
+unit = "indicator 0/1"
+
+[quantities."voxels.o2_mass"]
+holder = "voxels"
+name = "o2_mass"
+kind = "stock"
+unit = "mmHg*um^3"
+
+[quantities."voxels.o2_reservoir"]
+holder = "voxels"
+name = "o2_reservoir"
+kind = "stock"
+unit = "mmHg*um^3"
+
+[quantities."voxels.x_center"]
+holder = "voxels"
+name = "x_center"
+kind = "const"
+unit = "um"
+
+[quantities."voxels.y_center"]
+holder = "voxels"
+name = "y_center"
+kind = "const"
+unit = "um"
+
+[agent_types.immune_cells]
+capacity = 12
+opening_count = 12
+description = "Motile non-proliferating cytotoxic immune cells performing chemotaxis and killing."
+count_rule = "Fixed-capacity 2D cytotoxic effector immune cell population (capacity=12; 125 immune cells introduced in bolus ring at t=14 days in Ozik 2019:385)"
+
+[agent_types.tumour_cells]
+capacity = 48
+opening_count = 48
+description = "Heterogeneous individual tumour cells carrying oncoprotein p and 2D coordinates."
+count_rule = "Fixed-capacity padded 2D off-lattice tumour cell buffer (capacity=48; 889 exact hex-packed opening cells at R=250 um in full Ozik 2019 2D protocol)"
+
+[agent_types.voxels]
+capacity = 225
+opening_count = 225
+description = "Finite-volume microenvironment voxels holding diffusing oxygen and chemokine."
+count_rule = "2D BioFVM uniform finite-volume grid (15 x 15 = 225 voxels, dx=dy=dz=20 um, dV=8000 um^3; Ghaffarizadeh 2018 & pc4cancerimmune XML:77-86)"
+
+[relations.immune_tumour_contact]
+src = "immune_cells"
+dst = "tumour_cells"
+capacity = 96
+weights = "observed"
+description = "Symmetric proximity and docking contact graph between immune and tumour cells."
+
+[relations.immune_voxel_link]
+src = "immune_cells"
+dst = "voxels"
+capacity = 48
+weights = "observed"
+description = "Spatial immune-to-voxel coupling for 0.1x oxygen uptake and local chemokine gradient."
+
+[relations.tumour_voxel_link]
+src = "tumour_cells"
+dst = "voxels"
+capacity = 192
+weights = "observed"
+description = "Spatial cell-to-voxel coupling for tumour oxygen uptake and chemokine secretion."
+
+[relations.voxel_diffusion]
+src = "voxels"
+dst = "voxels"
+capacity = 840
+weights = "observed"
+description = "2D 4-neighbor finite-volume stencil connecting adjacent BioFVM voxels."
+
+[conserved.chemokine_mass]
+members = [
+    "voxels.chem_mass",
+    "voxels.chem_reservoir",
+]
+convention = "Discrete finite-volume zero-flux Neumann balance in dimensionless * um^3."
+
+[conserved.chemokine_mass.declaration]
+tier = 0
+credential = "rank 1: constitutive finite-volume chemokine balance (BioFVM_solvers.cpp:327-355)"
+placement = "hard-constraint"
+ledger = "none: an identity"
+generative_process = "Immunostimulatory chemokine diffuses across zero-flux Neumann boundaries between adjacent voxels with zero-sum flux legs, while cancer secretion and natural decay reconcile against the explicit voxel chemokine reservoir stock."
+consequences = "Guarantees exact conservation of immunostimulatory factor across zero-flux boundaries so chemotaxis gradients reflect only declared tumour secretion and decay."
+
+[conserved.immune_cell_lineage]
+members = [
+    "immune_cells.alive_docked",
+    "immune_cells.alive_free",
+    "immune_cells.apoptotic",
+    "immune_cells.cleared",
+]
+convention = "Closed non-proliferating immune lineage balance in cell-equivalents."
+
+[conserved.immune_cell_lineage.declaration]
+tier = 0
+credential = "rank 1: constitutive immune population conservation (Ozik 2019:385; non-proliferating)"
+placement = "hard-constraint"
+ledger = "none: an identity"
+generative_process = "Immune effector cells in pc4cancerimmune are non-proliferating and transition strictly among free searching, docked attacking, apoptotic dying, and cleared states with zero spontaneous creation after the bolus arrival."
+consequences = "Guarantees exact immune population conservation across docking, detaching, and background immune apoptosis transitions."
+
+[conserved.oxygen_mass]
+members = [
+    "immune_cells.o2_taken",
+    "tumour_cells.o2_taken",
+    "voxels.o2_mass",
+    "voxels.o2_reservoir",
+]
+convention = "Discrete finite-volume double-entry balance in mmHg * um^3 (dV = 8000 um^3)."
+
+[conserved.oxygen_mass.declaration]
+tier = 0
+credential = "rank 1: constitutive finite-volume oxygen mass balance (BioFVM_basic_agent.cpp:324-345)"
+placement = "hard-constraint"
+ledger = "none: an identity"
+generative_process = "Every unit of dissolved oxygen inside the 2D BioFVM domain either diffuses between adjacent voxels with exact opposite flux legs, enters or leaves through the outer Dirichlet boundary and decay reservoir, or is internalized by active tumour and immune cells."
+consequences = "Prevents spurious creation or disappearance of dissolved oxygen across time steps or parameter updates. Any violation indicates a coding defect in diffusion or cellular uptake."
+
+[conserved.tumour_cell_lineage]
+members = [
+    "tumour_cells.apoptotic",
+    "tumour_cells.birth_pool",
+    "tumour_cells.cleared",
+    "tumour_cells.live_prolif",
+    "tumour_cells.live_quiescent",
+    "tumour_cells.necrotic",
+]
+convention = "Double-entry lineage accounting per fixed-capacity cell slot in cell-equivalents."
+
+[conserved.tumour_cell_lineage.declaration]
+tier = 0
+credential = "rank 1: constitutive cell-state partition & lineage conservation (Ghaffarizadeh 2018)"
+placement = "hard-constraint"
+ledger = "none: an identity"
+generative_process = "Every tumour cell slot partitions its lineage weight across mutually exclusive physiological states (proliferating, quiescent, apoptotic, necrotic, cleared) plus its unspent division capacity pool so mitosis, arrest, death, and clearance conserve total slot weight identically."
+consequences = "Eliminates double-counted deaths and unrecorded cell creation under simultaneous hypoxia, apoptosis, and immune killing hazards."
+
+[invariants.nonnegative_substrate_masses]
+reads = [
+    "voxels.chem_mass",
+    "voxels.o2_mass",
+]
+kind = "bounds"
+expression = "voxels.o2_mass >= 0 and voxels.chem_mass >= 0"
+
+[invariants.nonnegative_substrate_masses.declaration]
+tier = 0
+credential = "rank 1: physical non-negativity of concentrations (M-matrix BioFVM solver)"
+placement = "hard-constraint"
+ledger = "none: a constitutive invariant"
+generative_process = "Oxygen partial pressure and immunostimulatory factor density are physical concentrations that can never fall below zero under implicit diffusion, decay, and backward-Euler uptake."
+consequences = "Prevents unphysical negative concentrations from flipping proliferation or chemotaxis signs."
+
+[invariants.radial_shell_ordering]
+reads = [
+    "tumour_cells.live_prolif",
+    "tumour_cells.live_quiescent",
+    "tumour_cells.necrotic",
+]
+kind = "bounds"
+expression = "0 <= necrotic_radius_ratio <= inhibited_radius_ratio < 1"
+
+[invariants.radial_shell_ordering.declaration]
+tier = 0
+credential = "rank 1: geometric nesting of spheroid layers 0 <= eta <= phi < 1 (Browning 2021:272)"
+placement = "hard-constraint"
+ledger = "none: a constitutive invariant"
+generative_process = "Because dead necrotic cells are a subset of non-proliferating cells inside the spheroid, the relative necrotic core radius eta can never exceed the relative inhibited radius phi."
+consequences = "Ensures observable mappings match Browning et al. (2021) Eq. (3) and Table 1 definitions."
+
+[mechanisms.cell_mechanics_2d]
+closures = [
+    "physicell_repulsion_adhesion_ab2",
+]
+sets = [
+    "tumour_cells.pos_x",
+    "tumour_cells.pos_y",
+    "tumour_cells.vel_x",
+    "tumour_cells.vel_y",
+]
+joining_rule = "Evaluates pairwise repulsion/adhesion and smooth domain walls in overdamped 2D."
+idealisations = [
+    "Safe-sqrt distance regularization eps=1e-5 um prevents reverse-mode NaN at d=0.",
+]
+epistemic_status = "supported_mechanism"
+channel = "continuous"
+
+[mechanisms.cell_mechanics_2d.declaration]
+tier = 3
+credential = "rank 3: Ghaffarizadeh et al. (2018) & PhysiCell_cell.cpp:846-1070"
+placement = "swappable-closure"
+ledger = "none: not recorded"
+generative_process = "Overlapping tumour cells push apart via quadratic soft-sphere repulsion while nearby cells within 1.25 contact radii pull together via adhesion, establishing a confluent equilibrium spacing of 1.9048 cell radii and relaxing tissue compression radially outward."
+consequences = "Converts cell-volume growth and proliferation in the outer rim into measurable spheroid radius expansion R(t) while conserving pairwise linear momentum."
+
+[mechanisms.cellular_uptake_secretion]
+closures = [
+    "biofvm_backward_euler_coupling",
+]
+sets = [
+    "immune_cells.local_o2",
+    "tumour_cells.local_o2",
+]
+joining_rule = "Runs after diffusion; updates local voxel densities and cell-sampled oxygen."
+idealisations = [
+    "Dead tumour cells keep secreting chemokine at 10/min per cancer_immune_2D.cpp:537",
+]
+epistemic_status = "supported_mechanism"
+channel = "continuous"
+
+[mechanisms.cellular_uptake_secretion.declaration]
+tier = 3
+credential = "rank 2: Ghaffarizadeh et al. (2018) & BioFVM_basic_agent.cpp:313-348"
+placement = "swappable-closure"
+ledger = "none: not recorded"
+generative_process = "Active tumour and immune cells consume oxygen from their surrounding voxels in proportion to cell volume and local concentration, while tumour cells secrete immunostimulatory factor up to its dimensionless saturation density."
+consequences = "Couples cellular biomass back to oxygen depletion, triggering hypoxic arrest and necrosis in the spheroid interior once radius exceeds the oxygen diffusion length."
+
+[mechanisms.immune_chemotaxis_docking]
+closures = [
+    "ozik_2019_biased_ou_chemotaxis",
+]
+sets = [
+    "immune_cells.mot_x",
+    "immune_cells.mot_y",
+    "immune_cells.pos_x",
+    "immune_cells.pos_y",
+    "immune_cells.vel_x",
+    "immune_cells.vel_y",
+]
+joining_rule = "Reads aggregate live_tumour_total for activation and voxel chemokine gradients."
+idealisations = [
+    "Smooth exponential persistence replaces discontinuous Bernoulli tumble gate.",
+]
+epistemic_status = "possible_mechanism"
+channel = "smooth_switch"
+
+[mechanisms.immune_chemotaxis_docking.declaration]
+tier = 3
+credential = "rank 3: Ozik et al. (2019) & pc4cancerimmune cancer_immune_2D.cpp:696-890"
+placement = "swappable-closure"
+ledger = "none: not recorded"
+generative_process = "Free cytotoxic immune cells blend persistent chemotaxis up the immunostimulatory factor gradient (controlled by migration bias b) with random exploration, dock smoothly onto nearby live tumour cells exceeding the oncoprotein threshold, detach at rate 1/T_attach, and undergo background apoptosis at rate d1."
+consequences = "Controls immune infiltration speed, tumour periphery docking occupancy, and overshoot risk into flat-gradient necrotic cores. Damped by finite immune persistence and apoptosis."
+
+[mechanisms.immune_tumour_killing]
+closures = [
+    "ozik_2019_oncoprotein_contact_kill",
+]
+joining_rule = "Transfers live tumour mass strictly into apoptotic pool via competing-hazard cap."
+idealisations = [
+    "Smooth oncoprotein ramp replaces hard p > p_threshold branching.",
+]
+epistemic_status = "possible_mechanism"
+channel = "smooth_switch"
+
+[mechanisms.immune_tumour_killing.declaration]
+tier = 3
+credential = "rank 3: Ozik et al. (2019) & pc4cancerimmune cancer_immune_2D.cpp:794-861"
+placement = "swappable-closure"
+ledger = "none: not recorded"
+generative_process = "Docked cytotoxic immune cells induce apoptosis in contacted live tumour cells at rate r_kill scaled smoothly by tumour antigenicity (p - p_threshold) / (2 - p_threshold), converting live tumour mass into the apoptotic clearance pool."
+consequences = "Drives tumour regression and clonal selection against high-oncoprotein tumour cells, creating the shrinking viable immunotherapy regions mapped in Ozik et al. (2019)."
+
+[mechanisms.microenvironment_transport]
+closures = [
+    "biofvm_2d_lod_stencil",
+]
+sets = [
+    "voxels.chem_grad_x",
+    "voxels.chem_grad_y",
+]
+joining_rule = "Executed first each step before cellular secretion/uptake and phenotype rules."
+idealisations = [
+    "2D equatorial planar slice dz=20 um (BioFVM_microenvironment.cpp:1172)",
+]
+epistemic_status = "supported_mechanism"
+channel = "continuous"
+
+[mechanisms.microenvironment_transport.declaration]
+tier = 3
+credential = "rank 2: Ghaffarizadeh et al. (2018) & BioFVM_solvers.cpp:302-452"
+placement = "swappable-closure"
+ledger = "none: not recorded"
+generative_process = "Dissolved oxygen and tumour-secreted immunostimulatory factor spread between adjacent finite-volume voxels along local concentration gradients while decaying at constant first-order rates and relaxing toward the outer Dirichlet oxygen bath on boundary faces."
+consequences = "Creates radial oxygen depletion inside dense spheroids and outwards-pointing chemokine gradients guiding immune infiltration. Damped unconditionally by positive diffusion and decay."
+
+[mechanisms.tumour_o2_phenotype]
+closures = [
+    "physicell_live_o2_ramp_smooth",
+]
+sets = [
+    "tumour_cells.radius",
+]
+joining_rule = "Competing-hazard allocation prevents negative tumour stocks within one step."
+idealisations = [
+    "Smooth sigmoid stand-ins replace hard O2 kinks and stochastic cycle rolls.",
+]
+epistemic_status = "supported_mechanism"
+channel = "smooth_switch"
+
+[mechanisms.tumour_o2_phenotype.declaration]
+tier = 3
+credential = "rank 3: Ghaffarizadeh et al. (2018) & PhysiCell_standard_models.cpp:789-912"
+placement = "swappable-closure"
+ledger = "none: not recorded"
+generative_process = "Each tumour cell scales its proliferation rate linearly with local oxygen above 5 mmHg and inherited oncoprotein level, arrests into quiescence under hypoxia, and enters necrosis below 5 mmHg while apoptotic and necrotic pools clear over their biological lifespans."
+consequences = "Generates the three-zone spheroid geometry (outer proliferating rim, intermediate quiescent shell, inner necrotic core) measured in Browning et al. (2021). Damped by oxygen depletion."
+
+[flows.chem_decay]
+mechanism = "microenvironment_transport"
+
+[flows.chem_decay.legs]
+"voxels.chem_mass" = -1.0
+"voxels.chem_reservoir" = 1.0
+
+[flows.chem_diffuse]
+mechanism = "microenvironment_transport"
+relation = "voxel_diffusion"
+
+[flows.chem_diffuse.legs]
+"dst.chem_mass" = 1.0
+"src.chem_mass" = -1.0
+
+[flows.immune_apop_clear]
+mechanism = "immune_chemotaxis_docking"
+
+[flows.immune_apop_clear.legs]
+"immune_cells.apoptotic" = -1.0
+"immune_cells.cleared" = 1.0
+
+[flows.immune_apoptosis_flow]
+mechanism = "immune_chemotaxis_docking"
+
+[flows.immune_apoptosis_flow.legs]
+"immune_cells.alive_free" = -1.0
+"immune_cells.apoptotic" = 1.0
+
+[flows.immune_dock_flow]
+mechanism = "immune_chemotaxis_docking"
+
+[flows.immune_dock_flow.legs]
+"immune_cells.alive_docked" = 1.0
+"immune_cells.alive_free" = -1.0
+
+[flows.immune_kill_prolif]
+mechanism = "immune_tumour_killing"
+relation = "immune_tumour_contact"
+
+[flows.immune_kill_prolif.legs]
+"dst.apoptotic" = 1.0
+"dst.live_prolif" = -1.0
+
+[flows.immune_kill_quiescent]
+mechanism = "immune_tumour_killing"
+relation = "immune_tumour_contact"
+
+[flows.immune_kill_quiescent.legs]
+"dst.apoptotic" = 1.0
+"dst.live_quiescent" = -1.0
+
+[flows.immune_o2_uptake]
+mechanism = "cellular_uptake_secretion"
+relation = "immune_voxel_link"
+
+[flows.immune_o2_uptake.legs]
+"dst.o2_mass" = -1.0
+"src.o2_taken" = 1.0
+
+[flows.o2_decay_and_bc]
+mechanism = "microenvironment_transport"
+
+[flows.o2_decay_and_bc.legs]
+"voxels.o2_mass" = -1.0
+"voxels.o2_reservoir" = 1.0
+
+[flows.o2_diffuse]
+mechanism = "microenvironment_transport"
+relation = "voxel_diffusion"
+
+[flows.o2_diffuse.legs]
+"dst.o2_mass" = 1.0
+"src.o2_mass" = -1.0
+
+[flows.tumour_apop_clear]
+mechanism = "tumour_o2_phenotype"
+
+[flows.tumour_apop_clear.legs]
+"tumour_cells.apoptotic" = -1.0
+"tumour_cells.cleared" = 1.0
+
+[flows.tumour_arrest]
+mechanism = "tumour_o2_phenotype"
+
+[flows.tumour_arrest.legs]
+"tumour_cells.live_prolif" = -1.0
+"tumour_cells.live_quiescent" = 1.0
+
+[flows.tumour_bg_apoptosis]
+mechanism = "tumour_o2_phenotype"
+
+[flows.tumour_bg_apoptosis.legs]
+"tumour_cells.apoptotic" = 1.0
+"tumour_cells.live_prolif" = -1.0
+
+[flows.tumour_chem_secrete]
+mechanism = "cellular_uptake_secretion"
+relation = "tumour_voxel_link"
+
+[flows.tumour_chem_secrete.legs]
+"dst.chem_mass" = 1.0
+"dst.chem_reservoir" = -1.0
+
+[flows.tumour_mitosis]
+mechanism = "tumour_o2_phenotype"
+
+[flows.tumour_mitosis.legs]
+"tumour_cells.birth_pool" = -1.0
+"tumour_cells.live_prolif" = 1.0
+
+[flows.tumour_nec_clear]
+mechanism = "tumour_o2_phenotype"
+
+[flows.tumour_nec_clear.legs]
+"tumour_cells.cleared" = 1.0
+"tumour_cells.necrotic" = -1.0
+
+[flows.tumour_necrosis_from_q]
+mechanism = "tumour_o2_phenotype"
+
+[flows.tumour_necrosis_from_q.legs]
+"tumour_cells.live_quiescent" = -1.0
+"tumour_cells.necrotic" = 1.0
+
+[flows.tumour_o2_uptake]
+mechanism = "cellular_uptake_secretion"
+relation = "tumour_voxel_link"
+
+[flows.tumour_o2_uptake.legs]
+"dst.o2_mass" = -1.0
+"src.o2_taken" = 1.0
+
+[institutions.apoptosis_duration_const]
+description = "Fixed apoptosis clearance duration T_apop = 516.0 min (8.6 hours)."
+kind = "measured_constant"
+unit = "min"
+value = 516.0
+uncertainty_low = 360.0
+uncertainty_high = 720.0
+
+[institutions.apoptosis_duration_const.declaration]
+tier = 1
+credential = "rank 2: PhysiCell_standard_models.cpp:445 (8.6 h)"
+placement = "dated-rule"
+ledger = "none: an institutional fact"
+
+[institutions.apoptosis_duration_const.declaration.validity]
+start = "2018-02-23"
+regime = "physicell_v1_physioxia"
+
+[institutions.chemokine_decay_rate]
+description = "Immunostimulatory factor decay rate lambda = 0.016 /min (length scale 250 um)."
+kind = "measured_constant"
+unit = "1/min"
+value = 0.016
+uncertainty_low = 0.008
+uncertainty_high = 0.032
+
+[institutions.chemokine_decay_rate.declaration]
+tier = 1
+credential = "rank 2: Ozik et al. (2019) & pc4cancerimmune XML:129"
+placement = "dated-rule"
+ledger = "none: an institutional fact"
+
+[institutions.chemokine_decay_rate.declaration.validity]
+start = "2019-04-01"
+regime = "ozik_2019_2d_cancer_immune"
+
+[institutions.chemokine_diffusion_coeff]
+description = "Immunostimulatory factor diffusion coefficient D = 1000 um^2/min."
+kind = "measured_constant"
+unit = "um^2/min"
+value = 1000.0
+uncertainty_low = 500.0
+uncertainty_high = 2000.0
+
+[institutions.chemokine_diffusion_coeff.declaration]
+tier = 1
+credential = "rank 2: Ozik et al. (2019) & pc4cancerimmune XML:128"
+placement = "dated-rule"
+ledger = "none: an institutional fact"
+
+[institutions.chemokine_diffusion_coeff.declaration.validity]
+start = "2019-04-01"
+regime = "ozik_2019_2d_cancer_immune"
+
+[institutions.immune_bolus_protocol]
+description = "Protocol bolus introduction of 125 immune cells at t = 20160 min (14 days)."
+unit = "min"
+value = 20160.0
+
+[institutions.immune_bolus_protocol.declaration]
+tier = 1
+credential = "rank 2: Ozik et al. (2019:385) & pc4cancerimmune XML:155,158"
+placement = "dated-rule"
+ledger = "none: an institutional fact"
+
+[institutions.immune_bolus_protocol.declaration.validity]
+start = "2019-04-01"
+regime = "ozik_2019_2d_cancer_immune"
+
+[institutions.mcf7_cell_radius]
+description = "Reference spherical tumour cell radius R = 8.4127 um."
+kind = "measured_constant"
+unit = "um"
+value = 8.412710547954228
+uncertainty_low = 5.8
+uncertainty_high = 9.5
+
+[institutions.mcf7_cell_radius.declaration]
+tier = 1
+credential = "rank 2: PhysiCell_phenotype.cpp:627 (V = 2494 um^3); Browning 2021:519 (11.7-17.5 um dia)"
+placement = "dated-rule"
+ledger = "none: an institutional fact"
+
+[institutions.mcf7_cell_radius.declaration.validity]
+start = "2018-02-23"
+regime = "physicell_v1_physioxia"
+
+[institutions.o2_boundary_physioxia]
+description = "Outer Dirichlet boundary oxygen tension pO2 = 38.0 mmHg (5% physioxia)."
+kind = "dated_input"
+unit = "mmHg"
+value = 38.0
+
+[institutions.o2_boundary_physioxia.declaration]
+tier = 1
+credential = "rank 2: Ghaffarizadeh et al. (2018:510) & cancer_immune XML:135"
+placement = "dated-rule"
+ledger = "none: an institutional fact"
+
+[institutions.o2_boundary_physioxia.declaration.validity]
+start = "2018-02-23"
+regime = "physicell_v1_physioxia"
+
+[institutions.o2_decay_rate]
+description = "Background oxygen decay rate lambda_O2 = 0.1 /min (length scale 1000 um)."
+kind = "measured_constant"
+unit = "1/min"
+value = 0.1
+uncertainty_low = 0.05
+uncertainty_high = 0.2
+
+[institutions.o2_decay_rate.declaration]
+tier = 1
+credential = "rank 2: Ghaffarizadeh et al. (2018) & cancer_immune XML:131"
+placement = "dated-rule"
+ledger = "none: an institutional fact"
+
+[institutions.o2_decay_rate.declaration.validity]
+start = "2018-02-23"
+regime = "physicell_v1_physioxia"
+
+[institutions.o2_diffusion_coeff]
+description = "Oxygen diffusion coefficient D_O2 = 100,000 um^2/min in tissue (+/-20% tissue range)."
+kind = "measured_constant"
+unit = "um^2/min"
+value = 100000.0
+uncertainty_low = 80000.0
+uncertainty_high = 120000.0
+
+[institutions.o2_diffusion_coeff.declaration]
+tier = 1
+credential = "rank 2: Ghaffarizadeh et al. (2018) & BioFVM_microenvironment.cpp:1164"
+placement = "dated-rule"
+ledger = "none: an institutional fact"
+
+[institutions.o2_diffusion_coeff.declaration.validity]
+start = "2018-02-23"
+regime = "physicell_v1_physioxia"
+
+[institutions.o2_necrosis_threshold]
+description = "Hypoxic necrosis onset threshold pO2 = 5.0 mmHg (max rate at 2.5 mmHg)."
+kind = "measured_constant"
+unit = "mmHg"
+value = 5.0
+uncertainty_low = 2.5
+uncertainty_high = 8.0
+
+[institutions.o2_necrosis_threshold.declaration]
+tier = 1
+credential = "rank 2: PhysiCell_cell.cpp:113"
+placement = "dated-rule"
+ledger = "none: an institutional fact"
+
+[institutions.o2_necrosis_threshold.declaration.validity]
+start = "2018-02-23"
+regime = "physicell_v1_physioxia"
+
+[institutions.o2_prolif_threshold]
+description = "Hypoxic proliferation arrest threshold pO2 = 5.0 mmHg."
+kind = "measured_constant"
+unit = "mmHg"
+value = 5.0
+uncertainty_low = 2.5
+uncertainty_high = 10.0
+
+[institutions.o2_prolif_threshold.declaration]
+tier = 1
+credential = "rank 2: PhysiCell_cell.cpp:116 & cancer_immune_2D.cpp:168"
+placement = "dated-rule"
+ledger = "none: an institutional fact"
+
+[institutions.o2_prolif_threshold.declaration.validity]
+start = "2018-02-23"
+regime = "physicell_v1_physioxia"
+
+[observations.inhibited_radius_ratio]
+reads = [
+    "tumour_cells.live_prolif",
+    "tumour_cells.live_quiescent",
+    "tumour_cells.necrotic",
+]
+
+[observations.inhibited_radius_ratio.declaration]
+tier = 0
+credential = "rank 1: linear relative inhibited radius phi = R_i / R (Browning 2021:272)"
+placement = "hard-constraint"
+ledger = "none: a measurement definition"
+
+[observations.live_tumour_total]
+reads = [
+    "tumour_cells.live_prolif",
+    "tumour_cells.live_quiescent",
+]
+published = true
+
+[observations.live_tumour_total.declaration]
+tier = 0
+credential = "rank 1: definition of live tumour burden (Ozik 2019:381)"
+placement = "hard-constraint"
+ledger = "none: a measurement definition"
+
+[observations.necrotic_radius_ratio]
+reads = [
+    "tumour_cells.live_prolif",
+    "tumour_cells.live_quiescent",
+    "tumour_cells.necrotic",
+]
+
+[observations.necrotic_radius_ratio.declaration]
+tier = 0
+credential = "rank 1: linear relative necrotic core radius eta = R_n / R (Browning 2021:272)"
+placement = "hard-constraint"
+ledger = "none: a measurement definition"
+
+[observations.tumour_outer_radius]
+reads = [
+    "tumour_cells.apoptotic",
+    "tumour_cells.live_prolif",
+    "tumour_cells.live_quiescent",
+    "tumour_cells.necrotic",
+    "tumour_cells.pos_x",
+    "tumour_cells.pos_y",
+]
+published = true
+
+[observations.tumour_outer_radius.declaration]
+tier = 0
+credential = "rank 1: equivalent circular equatorial radius R = sqrt(Area/pi) (Browning 2021:246)"
+placement = "hard-constraint"
+ledger = "none: a measurement definition"
+
+[regularities.browning_wm983b_limiting_eta]
+reference = 0.716
+statistic = "Limiting relative necrotic radius eta = R_n / R"
+observation = "necrotic_radius_ratio"
+
+[regularities.browning_wm983b_limiting_eta.declaration]
+tier = 2
+credential = "rank 3: Browning et al. (2021) Table 1 (WM983b IC=5000 Day 18, n=20)"
+placement = "validation-target"
+ledger = "none: a validation target"
+
+[regularities.browning_wm983b_limiting_phi]
+reference = 0.895
+statistic = "Limiting relative inhibited radius phi = R_i / R"
+observation = "inhibited_radius_ratio"
+
+[regularities.browning_wm983b_limiting_phi.declaration]
+tier = 2
+credential = "rank 3: Browning et al. (2021) Table 1 (WM983b IC=5000 Day 18, n=20)"
+placement = "validation-target"
+ledger = "none: a validation target"
+
+[regularities.browning_wm983b_limiting_r]
+reference = 353.0
+statistic = "Limiting outer spheroid radius R in um"
+observation = "tumour_outer_radius"
+
+[regularities.browning_wm983b_limiting_r.declaration]
+tier = 2
+credential = "rank 3: Browning et al. (2021) Table 1 (WM983b IC=5000 Day 18, n=20)"
+placement = "validation-target"
+ledger = "none: a validation target"
+
+[regularities.ozik_2019_stable_control]
+reference = 900.0
+statistic = "Day-21 live tumour cell count under active immune surveillance"
+observation = "live_tumour_total"
+kind = "response"
+
+[regularities.ozik_2019_stable_control.declaration]
+tier = 2
+credential = "rank 3: Ozik et al. (2019:428) 2D cancer-immune stable threshold N_final <= 900"
+placement = "validation-target"
+ledger = "none: a validation target"
+
+[claims.docked_immune_reduces_tumour]
+cause = "sum(immune_cells.alive_docked)"
+effect = "live_tumour_total"
+sign = "-"
+lag = "within_step"
+
+[claims.docked_immune_reduces_tumour.declaration]
+tier = 3
+credential = "rank 2: Ozik et al. (2019:442) contact-mediated immune killing mechanism"
+placement = "swappable-closure"
+ledger = "none: not recorded"

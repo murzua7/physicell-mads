@@ -1,0 +1,230 @@
+{
+  "experiment": "Exp S2: Same-GPU CMA-ES vs Gradient TR-LM / Adam at 1x, 3x, 10x Wall Time",
+  "locked_splits_opened": false,
+  "elapsed_s": 562.14,
+  "hardware": {
+    "backend": "gpu",
+    "devices": [
+      "cuda:0"
+    ],
+    "nvidia_smi_mib": [
+      "NVIDIA GH200 120GB, 6327, 97871, 99"
+    ],
+    "jax_allocator_peak_mib": 3829.27,
+    "jax_allocator_live_mib": 0.36
+  },
+  "browning_5d": {
+    "n_starts": 6,
+    "gradient_trlm_wall_s": 23.148,
+    "gradient_per_start_best_loss": [
+      0.05733627191725848,
+      0.059421140165146706,
+      0.05733221254135623,
+      0.05727509305188885,
+      0.05903679294143047,
+      0.05733422323830417
+    ],
+    "gradient_min_best_loss": 0.05727509305188885,
+    "gradient_median_best_loss": 0.05733524757778133,
+    "cmaes_compile_s": 2.162,
+    "cmaes_popsize_per_start": 12,
+    "cmaes_checkpoints": [
+      {
+        "budget_label": "1x",
+        "target_s": 23.147835709009087,
+        "actual_s": 23.362,
+        "generations": 36,
+        "total_primal_evals": 2592,
+        "per_start_best": [
+          0.06547584680971733,
+          0.058057819310143276,
+          0.0586882868588463,
+          0.05882000703035444,
+          0.059728593524094355,
+          0.06473338790288788
+        ],
+        "min_best": 0.058057819310143276,
+        "median_best": 0.0592743002772244,
+        "cma_beats_matched_grad_count": 1,
+        "cma_beats_grad_median_count": 0,
+        "n_starts": 6
+      },
+      {
+        "budget_label": "3x",
+        "target_s": 69.44350712702726,
+        "actual_s": 69.465,
+        "generations": 107,
+        "total_primal_evals": 7704,
+        "per_start_best": [
+          0.05884123789587996,
+          0.05733195761228944,
+          0.05719526709235435,
+          0.05754575793708719,
+          0.059418495840209876,
+          0.05966040272652787
+        ],
+        "min_best": 0.05719526709235435,
+        "median_best": 0.05819349791648357,
+        "cma_beats_matched_grad_count": 2,
+        "cma_beats_grad_median_count": 2,
+        "n_starts": 6
+      },
+      {
+        "budget_label": "10x",
+        "target_s": 231.47835709009087,
+        "actual_s": 231.797,
+        "generations": 357,
+        "total_primal_evals": 25704,
+        "per_start_best": [
+          0.05714064069449224,
+          0.057140640694490256,
+          0.05714064069449035,
+          0.057280546022146335,
+          0.05714064069449055,
+          0.05839525637671872
+        ],
+        "min_best": 0.057140640694490256,
+        "median_best": 0.057140640694491394,
+        "cma_beats_matched_grad_count": 4,
+        "cma_beats_grad_median_count": 5,
+        "n_starts": 6
+      }
+    ]
+  },
+  "ozik_6d": {
+    "n_starts": 8,
+    "gradient_adam_wall_s": 28.542,
+    "gradient_per_start_best_log1p": [
+      0.16348554384917705,
+      0.06859055975124541,
+      0.0731846342610401,
+      0.09976207355281201,
+      0.10600794186428003,
+      0.08750495033933979,
+      0.10005101184928321,
+      0.12685909026545733
+    ],
+    "gradient_per_start_best_live_tumour": [
+      0.1776,
+      0.071,
+      0.0759,
+      0.1049,
+      0.1118,
+      0.0914,
+      0.1052,
+      0.1353
+    ],
+    "gradient_min_best_live_tumour": 0.071,
+    "gradient_median_best_live_tumour": 0.1051,
+    "gradient_hard_evasion_start0_best_live": 0.1776,
+    "cmaes_compile_s": 1.327,
+    "cmaes_popsize_per_start": 10,
+    "cmaes_checkpoints": [
+      {
+        "budget_label": "1x",
+        "target_s": 26.0,
+        "actual_s": 26.114,
+        "generations": 76,
+        "total_primal_evals": 6080,
+        "per_start_best": [
+          0.039409965496575536,
+          0.04891133003964806,
+          0.03924957399524482,
+          0.039603978041247725,
+          0.03980573863672826,
+          0.04891133003964809,
+          0.03971789344781837,
+          0.03971928331939917
+        ],
+        "min_best": 0.03924957399524482,
+        "median_best": 0.03971858838360877,
+        "per_start_best_live_tumour": [
+          0.0402,
+          0.0501,
+          0.04,
+          0.0404,
+          0.0406,
+          0.0501,
+          0.0405,
+          0.0405
+        ],
+        "min_best_live_tumour": 0.04,
+        "median_best_live_tumour": 0.0405,
+        "hard_evasion_start0_best_live": 0.0402,
+        "cma_beats_matched_grad_count": 8,
+        "cma_beats_grad_median_count": 8,
+        "n_starts": 8
+      },
+      {
+        "budget_label": "3x",
+        "target_s": 78.0,
+        "actual_s": 78.265,
+        "generations": 228,
+        "total_primal_evals": 18240,
+        "per_start_best": [
+          0.039409965496575536,
+          0.04891133003964806,
+          0.03924957399524482,
+          0.039603978041247725,
+          0.03971763745202183,
+          0.04891133003964806,
+          0.03971763228430979,
+          0.03971761660581746
+        ],
+        "min_best": 0.03924957399524482,
+        "median_best": 0.039717624445063625,
+        "per_start_best_live_tumour": [
+          0.0402,
+          0.0501,
+          0.04,
+          0.0404,
+          0.0405,
+          0.0501,
+          0.0405,
+          0.0405
+        ],
+        "min_best_live_tumour": 0.04,
+        "median_best_live_tumour": 0.0405,
+        "hard_evasion_start0_best_live": 0.0402,
+        "cma_beats_matched_grad_count": 8,
+        "cma_beats_grad_median_count": 8,
+        "n_starts": 8
+      },
+      {
+        "budget_label": "10x",
+        "target_s": 260.0,
+        "actual_s": 260.04,
+        "generations": 766,
+        "total_primal_evals": 61280,
+        "per_start_best": [
+          0.039409965496575536,
+          0.04891133003964806,
+          0.03924957399524482,
+          0.039603978041247725,
+          0.03971761633105561,
+          0.04891133003964806,
+          0.039717616331065686,
+          0.03971761633105619
+        ],
+        "min_best": 0.03924957399524482,
+        "median_best": 0.0397176163310559,
+        "per_start_best_live_tumour": [
+          0.0402,
+          0.0501,
+          0.04,
+          0.0404,
+          0.0405,
+          0.0501,
+          0.0405,
+          0.0405
+        ],
+        "min_best_live_tumour": 0.04,
+        "median_best_live_tumour": 0.0405,
+        "hard_evasion_start0_best_live": 0.0402,
+        "cma_beats_matched_grad_count": 8,
+        "cma_beats_grad_median_count": 8,
+        "n_starts": 8
+      }
+    ]
+  }
+}

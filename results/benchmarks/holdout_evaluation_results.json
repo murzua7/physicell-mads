@@ -1,0 +1,1324 @@
+{
+  "protocol": "Phase 2 One-Shot Locked Freeze (Exp F1 CIs + Exp F2 Black-Box Rivals + Exp F3 UQ)",
+  "timestamp_utc": "2026-12-14T22:49:58Z",
+  "dataset_csv": "/scratch/u6oz/murzua.u6oz/physicell-mads/data/browning2021-confocal-spheroids.raw",
+  "dataset_sha256": "ed33ada34fa3bac2e3dd6d460f295c5e48f26ad6a710f918972dcbb48e4a6682",
+  "git_custody": {
+    "git_dirty": false,
+    "git_head_sha": "204d78f95f005c9bd53a542f349f4d63bdc3a2da",
+    "freeze_tag": "v0.5.0-freeze-code",
+    "tag_sha": "204d78f95f005c9bd53a542f349f4d63bdc3a2da"
+  },
+  "locked_splits_opened": true,
+  "building_conformal_quantiles": {
+    "q90": {
+      "r_um": 30.09376396784006,
+      "phi": 0.12394857508172152,
+      "eta": 0.11466346009962022
+    },
+    "q95": {
+      "r_um": 36.426976575778724,
+      "phi": 0.19017675768742243,
+      "eta": 0.1305981847631057
+    },
+    "calibration_split": "building_wm983b_ic5000",
+    "n_calibration_spheroids": 119
+  },
+  "building_replicate_sd": {
+    "r_um": 14.182949353865295,
+    "phi": 0.09307708648153812,
+    "eta": 0.0481500660946988
+  },
+  "building_wm983b_ic5000": {
+    "n_spheroids": 119,
+    "days": [
+      4.0,
+      5.0,
+      7.0,
+      10.0,
+      12.0,
+      14.0,
+      16.0,
+      18.0
+    ],
+    "models": {
+      "uncalibrated_physicell_default": {
+        "rmse_r_um": 97.21888976428875,
+        "rmse_phi": 0.22777362084204114,
+        "rmse_eta": 0.33992299946576704,
+        "composite_nrmse": 0.28553089279407584,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.999619304732661,
+        "max_eta_minus_phi": 0.0
+      },
+      "physicell_mads_frozen": {
+        "rmse_r_um": 13.921147203715737,
+        "rmse_phi": 0.05940196791915275,
+        "rmse_eta": 0.06590159456911004,
+        "composite_nrmse": 0.056135672616672704,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.8407265200991024,
+        "max_eta_minus_phi": 0.0,
+        "max_rel_lineage_residual": 6.866526891425334e-16,
+        "max_o2_ledger_residual": 2.7112839059227146e-18,
+        "max_cell_mass": 1.6098944541148477
+      },
+      "greenspan_1972": {
+        "rmse_r_um": 28.895328568652797,
+        "rmse_phi": 0.10552664222785102,
+        "rmse_eta": 0.07986175587627867,
+        "composite_nrmse": 0.09005481499820263,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.7686015955265046,
+        "max_eta_minus_phi": -0.04524494124854478
+      },
+      "blackbox_neural_ode_10seed": {
+        "rmse_r_um": 4.435796324668124,
+        "rmse_phi": 0.006585983522754612,
+        "rmse_eta": 0.007953763942011666,
+        "composite_nrmse": 0.009438578767152641,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.9004380552072547,
+        "max_eta_minus_phi": -0.02090164828128277
+      },
+      "blackbox_gru_rnn_10seed": {
+        "rmse_r_um": 3.341026641686381,
+        "rmse_phi": 0.005549987990457626,
+        "rmse_eta": 0.004701651978466805,
+        "composite_nrmse": 0.0069289251805640705,
+        "ordering_violations": 1,
+        "min_eta": -0.00024230418052763664,
+        "max_phi": 0.8994216387339339,
+        "max_eta_minus_phi": -0.02090164828128277
+      },
+      "unconfined_corrector_c1": {
+        "rmse_r_um": 4.424261749563068,
+        "rmse_phi": 0.015103701470556678,
+        "rmse_eta": 0.007497889744847817,
+        "composite_nrmse": 0.012167287496862106,
+        "ordering_violations": 0,
+        "min_eta": 0.0008258821415604682,
+        "max_phi": 0.8973223790191934,
+        "max_eta_minus_phi": -0.019142956319764978,
+        "max_implied_tier0_biomass_gap": 0.1976996269887024
+      },
+      "neural_tier3_mads_c3": {
+        "rmse_r_um": 13.752640389088016,
+        "rmse_phi": 0.05980808062286661,
+        "rmse_eta": 0.06601296686438135,
+        "composite_nrmse": 0.05620995892273592,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.840635820518356,
+        "max_eta_minus_phi": 0.0,
+        "max_rel_lineage_residual": 7.579676586465014e-16,
+        "max_o2_ledger_residual": 2.7241265114196323e-18
+      }
+    },
+    "paired_bootstrap_90ci": {
+      "n_boot": 2000,
+      "anchor_model": "physicell_mads_frozen",
+      "models": {
+        "uncalibrated_physicell_default": {
+          "nrmse_ci90": [
+            0.279797,
+            0.292442
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            0.223565,
+            0.231315
+          ],
+          "prob_anchor_beats_rival": 1.0
+        },
+        "physicell_mads_frozen": {
+          "nrmse_ci90": [
+            0.052783,
+            0.065818
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            0.0,
+            0.0
+          ],
+          "prob_anchor_beats_rival": 0.0
+        },
+        "greenspan_1972": {
+          "nrmse_ci90": [
+            0.087996,
+            0.09591
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            0.024817,
+            0.040321
+          ],
+          "prob_anchor_beats_rival": 1.0
+        },
+        "blackbox_neural_ode_10seed": {
+          "nrmse_ci90": [
+            0.012226,
+            0.028382
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            -0.046176,
+            -0.030314
+          ],
+          "prob_anchor_beats_rival": 0.0
+        },
+        "blackbox_gru_rnn_10seed": {
+          "nrmse_ci90": [
+            0.010629,
+            0.027735
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            -0.047734,
+            -0.03115
+          ],
+          "prob_anchor_beats_rival": 0.0
+        },
+        "unconfined_corrector_c1": {
+          "nrmse_ci90": [
+            0.013564,
+            0.029605
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            -0.043943,
+            -0.02948
+          ],
+          "prob_anchor_beats_rival": 0.0
+        },
+        "neural_tier3_mads_c3": {
+          "nrmse_ci90": [
+            0.052529,
+            0.066174
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            -0.000322,
+            0.0004
+          ],
+          "prob_anchor_beats_rival": 0.622
+        }
+      }
+    },
+    "uncertainty_exp_f3": {
+      "n_hmc_draws": 256,
+      "bayesian_95_day_mean_coverage": {
+        "covered": 12,
+        "total": 24,
+        "pct": 50.0,
+        "by_observable": {
+          "r": "6/8",
+          "phi": "3/8",
+          "eta": "3/8"
+        }
+      },
+      "bayesian_95_individual_spheroid_coverage": {
+        "covered": 316,
+        "total": 357,
+        "pct": 88.52,
+        "by_observable": {
+          "r": 89.08,
+          "phi": 92.44,
+          "eta": 84.03
+        }
+      },
+      "split_conformal_90_individual_coverage": {
+        "covered": 326,
+        "total": 357,
+        "pct": 91.32,
+        "by_observable": {
+          "r": 90.76,
+          "phi": 91.6,
+          "eta": 91.6
+        }
+      },
+      "split_conformal_95_individual_coverage": {
+        "covered": 344,
+        "total": 357,
+        "pct": 96.36,
+        "by_observable": {
+          "r": 96.64,
+          "phi": 96.64,
+          "eta": 95.8
+        }
+      }
+    }
+  },
+  "locked_wm983b_10k": {
+    "n_spheroids": 146,
+    "days": [
+      3.0,
+      4.0,
+      5.0,
+      7.0,
+      10.0,
+      12.0,
+      14.0,
+      16.0,
+      18.0,
+      21.0
+    ],
+    "models": {
+      "uncalibrated_physicell_default": {
+        "rmse_r_um": 106.98837713905155,
+        "rmse_phi": 0.248583254264611,
+        "rmse_eta": 0.40523721173471655,
+        "composite_nrmse": 0.32631873643286113,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.9996496760262465,
+        "max_eta_minus_phi": -0.08502571181255532
+      },
+      "physicell_mads_frozen": {
+        "rmse_r_um": 23.3222407741458,
+        "rmse_phi": 0.09639820860278789,
+        "rmse_eta": 0.09072920520121575,
+        "composite_nrmse": 0.08556600378329768,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.8580017653574326,
+        "max_eta_minus_phi": -0.08502571181255532,
+        "max_rel_lineage_residual": 8.690413327466603e-16,
+        "max_o2_ledger_residual": 2.738095600898622e-18,
+        "max_cell_mass": 1.5945846731511153
+      },
+      "greenspan_1972": {
+        "rmse_r_um": 36.15379859036461,
+        "rmse_phi": 0.1331865213750342,
+        "rmse_eta": 0.13085737351095317,
+        "composite_nrmse": 0.12319697306211912,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.7814393577768686,
+        "max_eta_minus_phi": -0.20249586165857525
+      },
+      "blackbox_neural_ode_10seed": {
+        "rmse_r_um": 23.21788541730096,
+        "rmse_phi": 0.0527515729293363,
+        "rmse_eta": 0.06809412943480142,
+        "composite_nrmse": 0.06276971668399012,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.9222285058166296,
+        "max_eta_minus_phi": -0.07354647318700137
+      },
+      "blackbox_gru_rnn_10seed": {
+        "rmse_r_um": 26.331956290496226,
+        "rmse_phi": 0.05582615584035872,
+        "rmse_eta": 0.0730519904521431,
+        "composite_nrmse": 0.06858894940324986,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.9323622234854273,
+        "max_eta_minus_phi": -0.07354647318700137
+      },
+      "unconfined_corrector_c1": {
+        "rmse_r_um": 23.421745207898567,
+        "rmse_phi": 0.056735562439333385,
+        "rmse_eta": 0.06542067868932938,
+        "composite_nrmse": 0.06318485634366919,
+        "ordering_violations": 1,
+        "min_eta": -0.032072503347393574,
+        "max_phi": 0.8946649620539566,
+        "max_eta_minus_phi": -0.0955553991413024,
+        "max_implied_tier0_biomass_gap": 0.18805766149528771
+      },
+      "neural_tier3_mads_c3": {
+        "rmse_r_um": 23.22134853345694,
+        "rmse_phi": 0.09699374488339028,
+        "rmse_eta": 0.08900242845428813,
+        "composite_nrmse": 0.08510993823240877,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.8587312553498678,
+        "max_eta_minus_phi": -0.08502571181255532,
+        "max_rel_lineage_residual": 9.414694421192825e-16,
+        "max_o2_ledger_residual": 2.762477087514456e-18
+      }
+    },
+    "paired_bootstrap_90ci": {
+      "n_boot": 2000,
+      "anchor_model": "physicell_mads_frozen",
+      "models": {
+        "uncalibrated_physicell_default": {
+          "nrmse_ci90": [
+            0.322569,
+            0.330969
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            0.235665,
+            0.244177
+          ],
+          "prob_anchor_beats_rival": 1.0
+        },
+        "physicell_mads_frozen": {
+          "nrmse_ci90": [
+            0.080194,
+            0.093653
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            0.0,
+            0.0
+          ],
+          "prob_anchor_beats_rival": 0.0
+        },
+        "greenspan_1972": {
+          "nrmse_ci90": [
+            0.118708,
+            0.129345
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            0.033175,
+            0.041214
+          ],
+          "prob_anchor_beats_rival": 1.0
+        },
+        "blackbox_neural_ode_10seed": {
+          "nrmse_ci90": [
+            0.0581,
+            0.070828
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            -0.024933,
+            -0.019987
+          ],
+          "prob_anchor_beats_rival": 0.0
+        },
+        "blackbox_gru_rnn_10seed": {
+          "nrmse_ci90": [
+            0.064146,
+            0.076308
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            -0.019369,
+            -0.014131
+          ],
+          "prob_anchor_beats_rival": 0.0
+        },
+        "unconfined_corrector_c1": {
+          "nrmse_ci90": [
+            0.058217,
+            0.071483
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            -0.024489,
+            -0.01969
+          ],
+          "prob_anchor_beats_rival": 0.0
+        },
+        "neural_tier3_mads_c3": {
+          "nrmse_ci90": [
+            0.079692,
+            0.093272
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            -0.000586,
+            -0.000316
+          ],
+          "prob_anchor_beats_rival": 0.0
+        }
+      }
+    },
+    "uncertainty_exp_f3": {
+      "n_hmc_draws": 256,
+      "bayesian_95_day_mean_coverage": {
+        "covered": 7,
+        "total": 30,
+        "pct": 23.33,
+        "by_observable": {
+          "r": "4/10",
+          "phi": "2/10",
+          "eta": "1/10"
+        }
+      },
+      "bayesian_95_individual_spheroid_coverage": {
+        "covered": 350,
+        "total": 438,
+        "pct": 79.91,
+        "by_observable": {
+          "r": 76.03,
+          "phi": 92.47,
+          "eta": 71.23
+        }
+      },
+      "split_conformal_90_individual_coverage": {
+        "covered": 361,
+        "total": 438,
+        "pct": 82.42,
+        "by_observable": {
+          "r": 80.14,
+          "phi": 93.15,
+          "eta": 73.97
+        }
+      },
+      "split_conformal_95_individual_coverage": {
+        "covered": 389,
+        "total": 438,
+        "pct": 88.81,
+        "by_observable": {
+          "r": 83.56,
+          "phi": 95.89,
+          "eta": 86.99
+        }
+      }
+    }
+  },
+  "locked_wm793b": {
+    "n_spheroids": 538,
+    "cohorts": [
+      "wm793b_ic2500",
+      "wm793b_ic5000",
+      "wm793b_ic10000"
+    ],
+    "pooled_models": {
+      "uncalibrated_physicell_default": {
+        "rmse_r_um": 98.21299933758637,
+        "rmse_phi": 0.44931200563665336,
+        "rmse_eta": 0.30808871774837576,
+        "composite_nrmse": 0.3538083783208497,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.9997282993885781,
+        "max_eta_minus_phi": -0.3255694889924539
+      },
+      "physicell_mads_frozen": {
+        "rmse_r_um": 49.27430041500517,
+        "rmse_phi": 0.2408121381102308,
+        "rmse_eta": 0.23371672424524753,
+        "composite_nrmse": 0.21010636004580655,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.8676810759955059,
+        "max_eta_minus_phi": -0.16777868046007705
+      },
+      "greenspan_1972": {
+        "rmse_r_um": 56.749060905056275,
+        "rmse_phi": 0.19570151200100627,
+        "rmse_eta": 0.187070802153098,
+        "composite_nrmse": 0.1821940383648877,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.7865383333737761,
+        "max_eta_minus_phi": 0.0
+      },
+      "blackbox_neural_ode_10seed": {
+        "rmse_r_um": 44.89007774318155,
+        "rmse_phi": 0.30536423967530424,
+        "rmse_eta": 0.291505814864237,
+        "composite_nrmse": 0.2547370609366224,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.9373144806232098,
+        "max_eta_minus_phi": -0.12359403726958862
+      },
+      "blackbox_gru_rnn_10seed": {
+        "rmse_r_um": 31.68763264938375,
+        "rmse_phi": 0.2869533893190675,
+        "rmse_eta": 0.2696649283158771,
+        "composite_nrmse": 0.2332796643462007,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.9604398354174302,
+        "max_eta_minus_phi": -0.10749509927877154
+      },
+      "unconfined_corrector_c1": {
+        "rmse_r_um": 37.0523286914439,
+        "rmse_phi": 0.24220410021578223,
+        "rmse_eta": 0.26087556962905273,
+        "composite_nrmse": 0.2144186188662004,
+        "ordering_violations": 6,
+        "min_eta": -0.2176926909424632,
+        "max_phi": 0.9094381041254739,
+        "max_eta_minus_phi": -0.04717126792469006
+      },
+      "neural_tier3_mads_c3": {
+        "rmse_r_um": 48.969362774732076,
+        "rmse_phi": 0.24224229463349742,
+        "rmse_eta": 0.23598875407304615,
+        "composite_nrmse": 0.2113035093890621,
+        "ordering_violations": 0,
+        "min_eta": 0.0,
+        "max_phi": 0.8690621245365823,
+        "max_eta_minus_phi": -0.166634138874602
+      }
+    },
+    "pooled_paired_bootstrap_90ci": {
+      "n_boot": 2000,
+      "anchor_model": "physicell_mads_frozen",
+      "models": {
+        "uncalibrated_physicell_default": {
+          "nrmse_ci90": [
+            0.35031,
+            0.358624
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            0.139883,
+            0.146513
+          ],
+          "prob_anchor_beats_rival": 1.0
+        },
+        "physicell_mads_frozen": {
+          "nrmse_ci90": [
+            0.2068,
+            0.215412
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            0.0,
+            0.0
+          ],
+          "prob_anchor_beats_rival": 0.0
+        },
+        "greenspan_1972": {
+          "nrmse_ci90": [
+            0.177687,
+            0.188895
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            -0.032179,
+            -0.023455
+          ],
+          "prob_anchor_beats_rival": 0.0
+        },
+        "blackbox_neural_ode_10seed": {
+          "nrmse_ci90": [
+            0.251102,
+            0.260057
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            0.043493,
+            0.045457
+          ],
+          "prob_anchor_beats_rival": 1.0
+        },
+        "blackbox_gru_rnn_10seed": {
+          "nrmse_ci90": [
+            0.229809,
+            0.23858
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            0.021947,
+            0.024213
+          ],
+          "prob_anchor_beats_rival": 1.0
+        },
+        "unconfined_corrector_c1": {
+          "nrmse_ci90": [
+            0.210878,
+            0.219851
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            0.002782,
+            0.005763
+          ],
+          "prob_anchor_beats_rival": 1.0
+        },
+        "neural_tier3_mads_c3": {
+          "nrmse_ci90": [
+            0.207996,
+            0.216615
+          ],
+          "paired_diff_vs_anchor_ci90": [
+            0.001168,
+            0.001215
+          ],
+          "prob_anchor_beats_rival": 1.0
+        }
+      }
+    },
+    "pooled_uncertainty_exp_f3": {
+      "bayesian_95_day_mean_coverage": {
+        "covered": 14,
+        "total": 90,
+        "pct": 15.56
+      },
+      "bayesian_95_individual_spheroid_coverage": {
+        "covered": 643,
+        "total": 1614,
+        "pct": 39.84
+      },
+      "split_conformal_90_individual_coverage": {
+        "covered": 657,
+        "total": 1614,
+        "pct": 40.71
+      },
+      "split_conformal_95_individual_coverage": {
+        "covered": 752,
+        "total": 1614,
+        "pct": 46.59
+      }
+    },
+    "per_cohort": {
+      "wm793b_ic2500": {
+        "n_spheroids": 187,
+        "days": [
+          4.0,
+          5.0,
+          7.0,
+          10.0,
+          12.0,
+          14.0,
+          16.0,
+          18.0,
+          21.0,
+          24.0
+        ],
+        "models": {
+          "uncalibrated_physicell_default": {
+            "rmse_r_um": 97.58226056434367,
+            "rmse_phi": 0.5898639670473855,
+            "rmse_eta": 0.24471281168836204,
+            "composite_nrmse": 0.40230871283503816,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.9823711004932283,
+            "max_eta_minus_phi": -0.3255694889924539
+          },
+          "physicell_mads_frozen": {
+            "rmse_r_um": 67.5384782551658,
+            "rmse_phi": 0.35870876432079996,
+            "rmse_eta": 0.30601951426996465,
+            "composite_nrmse": 0.29414067777152153,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.8570297668676551,
+            "max_eta_minus_phi": -0.1781201325852029,
+            "max_rel_lineage_residual": 1.1195710433798528e-15,
+            "max_o2_ledger_residual": 2.7541577358162364e-18,
+            "max_cell_mass": 1.631515533280176
+          },
+          "greenspan_1972": {
+            "rmse_r_um": 65.07662982284504,
+            "rmse_phi": 0.27599633619635167,
+            "rmse_eta": 0.22702580493098698,
+            "composite_nrmse": 0.23258393395155535,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.7753157757202693,
+            "max_eta_minus_phi": 0.0
+          },
+          "blackbox_neural_ode_10seed": {
+            "rmse_r_um": 63.42289220820711,
+            "rmse_phi": 0.43538913116148314,
+            "rmse_eta": 0.36985007313273893,
+            "composite_nrmse": 0.34601984859886303,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.922368764177213,
+            "max_eta_minus_phi": -0.15318920259471425
+          },
+          "blackbox_gru_rnn_10seed": {
+            "rmse_r_um": 37.64577773373012,
+            "rmse_phi": 0.40062742352916864,
+            "rmse_eta": 0.3521606686807928,
+            "composite_nrmse": 0.3141594531648572,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.8937979510767938,
+            "max_eta_minus_phi": -0.1319130454016345
+          },
+          "unconfined_corrector_c1": {
+            "rmse_r_um": 49.272252055148655,
+            "rmse_phi": 0.3510526691366287,
+            "rmse_eta": 0.3374952022777095,
+            "composite_nrmse": 0.2926655627067705,
+            "ordering_violations": 3,
+            "min_eta": -0.10131516907668803,
+            "max_phi": 0.8538575219049938,
+            "max_eta_minus_phi": -0.05923391026855007,
+            "max_implied_tier0_biomass_gap": 0.3203056987827852
+          },
+          "neural_tier3_mads_c3": {
+            "rmse_r_um": 67.20701127954604,
+            "rmse_phi": 0.3602608358305246,
+            "rmse_eta": 0.30836757642422064,
+            "composite_nrmse": 0.29538118017211773,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.8577890887391016,
+            "max_eta_minus_phi": -0.1808938017829828,
+            "max_rel_lineage_residual": 8.388001874743435e-16,
+            "max_o2_ledger_residual": 2.751472975205377e-18
+          }
+        },
+        "paired_bootstrap_90ci": {
+          "n_boot": 2000,
+          "anchor_model": "physicell_mads_frozen",
+          "models": {
+            "uncalibrated_physicell_default": {
+              "nrmse_ci90": [
+                0.395679,
+                0.410377
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.101306,
+                0.114115
+              ],
+              "prob_anchor_beats_rival": 1.0
+            },
+            "physicell_mads_frozen": {
+              "nrmse_ci90": [
+                0.287226,
+                0.302518
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.0,
+                0.0
+              ],
+              "prob_anchor_beats_rival": 0.0
+            },
+            "greenspan_1972": {
+              "nrmse_ci90": [
+                0.224188,
+                0.243587
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                -0.067832,
+                -0.054612
+              ],
+              "prob_anchor_beats_rival": 0.0
+            },
+            "blackbox_neural_ode_10seed": {
+              "nrmse_ci90": [
+                0.338931,
+                0.3544
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.050267,
+                0.053333
+              ],
+              "prob_anchor_beats_rival": 1.0
+            },
+            "blackbox_gru_rnn_10seed": {
+              "nrmse_ci90": [
+                0.307388,
+                0.322491
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.018303,
+                0.021739
+              ],
+              "prob_anchor_beats_rival": 1.0
+            },
+            "unconfined_corrector_c1": {
+              "nrmse_ci90": [
+                0.285299,
+                0.301578
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                -0.003049,
+                3.5e-05
+              ],
+              "prob_anchor_beats_rival": 0.055
+            },
+            "neural_tier3_mads_c3": {
+              "nrmse_ci90": [
+                0.288456,
+                0.303738
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.001211,
+                0.001263
+              ],
+              "prob_anchor_beats_rival": 1.0
+            }
+          }
+        },
+        "uncertainty_exp_f3": {
+          "n_hmc_draws": 256,
+          "bayesian_95_day_mean_coverage": {
+            "covered": 4,
+            "total": 30,
+            "pct": 13.33,
+            "by_observable": {
+              "r": "1/10",
+              "phi": "2/10",
+              "eta": "1/10"
+            }
+          },
+          "bayesian_95_individual_spheroid_coverage": {
+            "covered": 113,
+            "total": 561,
+            "pct": 20.14,
+            "by_observable": {
+              "r": 6.42,
+              "phi": 36.36,
+              "eta": 17.65
+            }
+          },
+          "split_conformal_90_individual_coverage": {
+            "covered": 128,
+            "total": 561,
+            "pct": 22.82,
+            "by_observable": {
+              "r": 4.28,
+              "phi": 33.16,
+              "eta": 31.02
+            }
+          },
+          "split_conformal_95_individual_coverage": {
+            "covered": 151,
+            "total": 561,
+            "pct": 26.92,
+            "by_observable": {
+              "r": 6.42,
+              "phi": 42.25,
+              "eta": 32.09
+            }
+          }
+        }
+      },
+      "wm793b_ic5000": {
+        "n_spheroids": 188,
+        "days": [
+          4.0,
+          5.0,
+          7.0,
+          10.0,
+          12.0,
+          14.0,
+          16.0,
+          18.0,
+          21.0,
+          24.0
+        ],
+        "models": {
+          "uncalibrated_physicell_default": {
+            "rmse_r_um": 108.10178081488297,
+            "rmse_phi": 0.4069983038531289,
+            "rmse_eta": 0.3366032748317137,
+            "composite_nrmse": 0.3532446091322916,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.9980584129643887,
+            "max_eta_minus_phi": -0.3650483853631742
+          },
+          "physicell_mads_frozen": {
+            "rmse_r_um": 33.49256600587373,
+            "rmse_phi": 0.16625005846315122,
+            "rmse_eta": 0.21126390164512868,
+            "composite_nrmse": 0.16475100108811888,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.8599598054790296,
+            "max_eta_minus_phi": -0.18032833962878658,
+            "max_rel_lineage_residual": 9.692243009582593e-16,
+            "max_o2_ledger_residual": 2.7364852977256706e-18,
+            "max_cell_mass": 1.611226092325564
+          },
+          "greenspan_1972": {
+            "rmse_r_um": 45.942412991887124,
+            "rmse_phi": 0.16127539948820488,
+            "rmse_eta": 0.17435476461001628,
+            "composite_nrmse": 0.15667331815303923,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.7802454521194384,
+            "max_eta_minus_phi": 0.0
+          },
+          "blackbox_neural_ode_10seed": {
+            "rmse_r_um": 31.269094451279983,
+            "rmse_phi": 0.24110222569703255,
+            "rmse_eta": 0.2671597954597034,
+            "composite_nrmse": 0.21407656213368614,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.9260645195883924,
+            "max_eta_minus_phi": -0.14600560813302133
+          },
+          "blackbox_gru_rnn_10seed": {
+            "rmse_r_um": 15.514307592064952,
+            "rmse_phi": 0.22530140919846345,
+            "rmse_eta": 0.2508867638907731,
+            "composite_nrmse": 0.19635829507988747,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.9131854844353159,
+            "max_eta_minus_phi": -0.12497767413593786
+          },
+          "unconfined_corrector_c1": {
+            "rmse_r_um": 21.08331323617509,
+            "rmse_phi": 0.15649325740583755,
+            "rmse_eta": 0.23017468251545917,
+            "composite_nrmse": 0.16441729966227395,
+            "ordering_violations": 2,
+            "min_eta": -0.12333230642900406,
+            "max_phi": 0.8725710936554112,
+            "max_eta_minus_phi": -0.05577726856802523,
+            "max_implied_tier0_biomass_gap": 0.3283827124836015
+          },
+          "neural_tier3_mads_c3": {
+            "rmse_r_um": 33.136480282648314,
+            "rmse_phi": 0.167978330521697,
+            "rmse_eta": 0.21347349573375474,
+            "composite_nrmse": 0.16608344600831587,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.8613190125384704,
+            "max_eta_minus_phi": -0.1790903816700684,
+            "max_rel_lineage_residual": 1.8849554410338766e-15,
+            "max_o2_ledger_residual": 2.7608511592644487e-18
+          }
+        },
+        "paired_bootstrap_90ci": {
+          "n_boot": 2000,
+          "anchor_model": "physicell_mads_frozen",
+          "models": {
+            "uncalibrated_physicell_default": {
+              "nrmse_ci90": [
+                0.346047,
+                0.361699
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.182238,
+                0.1929
+              ],
+              "prob_anchor_beats_rival": 1.0
+            },
+            "physicell_mads_frozen": {
+              "nrmse_ci90": [
+                0.158689,
+                0.173907
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.0,
+                0.0
+              ],
+              "prob_anchor_beats_rival": 0.0
+            },
+            "greenspan_1972": {
+              "nrmse_ci90": [
+                0.147235,
+                0.169624
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                -0.020016,
+                0.003193
+              ],
+              "prob_anchor_beats_rival": 0.1275
+            },
+            "blackbox_neural_ode_10seed": {
+              "nrmse_ci90": [
+                0.207134,
+                0.223483
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.046987,
+                0.050914
+              ],
+              "prob_anchor_beats_rival": 1.0
+            },
+            "blackbox_gru_rnn_10seed": {
+              "nrmse_ci90": [
+                0.189286,
+                0.205993
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.028999,
+                0.033654
+              ],
+              "prob_anchor_beats_rival": 1.0
+            },
+            "unconfined_corrector_c1": {
+              "nrmse_ci90": [
+                0.158409,
+                0.173455
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                -0.003962,
+                0.003181
+              ],
+              "prob_anchor_beats_rival": 0.4485
+            },
+            "neural_tier3_mads_c3": {
+              "nrmse_ci90": [
+                0.160005,
+                0.17524
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.001262,
+                0.001376
+              ],
+              "prob_anchor_beats_rival": 1.0
+            }
+          }
+        },
+        "uncertainty_exp_f3": {
+          "n_hmc_draws": 256,
+          "bayesian_95_day_mean_coverage": {
+            "covered": 5,
+            "total": 30,
+            "pct": 16.67,
+            "by_observable": {
+              "r": "1/10",
+              "phi": "3/10",
+              "eta": "1/10"
+            }
+          },
+          "bayesian_95_individual_spheroid_coverage": {
+            "covered": 273,
+            "total": 564,
+            "pct": 48.4,
+            "by_observable": {
+              "r": 47.34,
+              "phi": 63.3,
+              "eta": 34.57
+            }
+          },
+          "split_conformal_90_individual_coverage": {
+            "covered": 269,
+            "total": 564,
+            "pct": 47.7,
+            "by_observable": {
+              "r": 38.83,
+              "phi": 61.17,
+              "eta": 43.09
+            }
+          },
+          "split_conformal_95_individual_coverage": {
+            "covered": 302,
+            "total": 564,
+            "pct": 53.55,
+            "by_observable": {
+              "r": 48.4,
+              "phi": 68.09,
+              "eta": 44.15
+            }
+          }
+        }
+      },
+      "wm793b_ic10000": {
+        "n_spheroids": 163,
+        "days": [
+          4.0,
+          5.0,
+          7.0,
+          10.0,
+          12.0,
+          14.0,
+          16.0,
+          18.0,
+          21.0,
+          24.0
+        ],
+        "models": {
+          "uncalibrated_physicell_default": {
+            "rmse_r_um": 87.91522692035637,
+            "rmse_phi": 0.30340849735545156,
+            "rmse_eta": 0.3340207316614601,
+            "composite_nrmse": 0.29817285491150597,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.9997282993885781,
+            "max_eta_minus_phi": -0.5772502778498809
+          },
+          "physicell_mads_frozen": {
+            "rmse_r_um": 40.00839938666911,
+            "rmse_phi": 0.1328924303491595,
+            "rmse_eta": 0.15996919179466865,
+            "composite_nrmse": 0.1370124699276196,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.8676810759955059,
+            "max_eta_minus_phi": -0.16777868046007705,
+            "max_rel_lineage_residual": 1.5585264940173116e-15,
+            "max_o2_ledger_residual": 2.8002950812578287e-18,
+            "max_cell_mass": 1.6059420886624045
+          },
+          "greenspan_1972": {
+            "rmse_r_um": 57.58206908578952,
+            "rmse_phi": 0.11275421643801324,
+            "rmse_eta": 0.1518096011714472,
+            "composite_nrmse": 0.14471415927148804,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.7865383333737761,
+            "max_eta_minus_phi": -0.19833374558391026
+          },
+          "blackbox_neural_ode_10seed": {
+            "rmse_r_um": 32.32858975442204,
+            "rmse_phi": 0.1790194901339403,
+            "rmse_eta": 0.2162486702678783,
+            "composite_nrmse": 0.17062942467384506,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.9373144806232098,
+            "max_eta_minus_phi": -0.12359403726958862
+          },
+          "blackbox_gru_rnn_10seed": {
+            "rmse_r_um": 36.802443771144574,
+            "rmse_phi": 0.18911289076810062,
+            "rmse_eta": 0.17662450517845385,
+            "composite_nrmse": 0.1612620951522889,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.9604398354174302,
+            "max_eta_minus_phi": -0.10749509927877154
+          },
+          "unconfined_corrector_c1": {
+            "rmse_r_um": 35.30388455645657,
+            "rmse_phi": 0.16810818648289866,
+            "rmse_eta": 0.1930927043062053,
+            "composite_nrmse": 0.15887055210693415,
+            "ordering_violations": 1,
+            "min_eta": -0.2176926909424632,
+            "max_phi": 0.9094381041254739,
+            "max_eta_minus_phi": -0.04717126792469006,
+            "max_implied_tier0_biomass_gap": 0.41004860992494674
+          },
+          "neural_tier3_mads_c3": {
+            "rmse_r_um": 39.738983140470225,
+            "rmse_phi": 0.13431082819245016,
+            "rmse_eta": 0.16251332430391352,
+            "composite_nrmse": 0.13825254645947785,
+            "ordering_violations": 0,
+            "min_eta": 0.0,
+            "max_phi": 0.8690621245365823,
+            "max_eta_minus_phi": -0.166634138874602,
+            "max_rel_lineage_residual": 1.3115101449536616e-15,
+            "max_o2_ledger_residual": 2.807052559055854e-18
+          }
+        },
+        "paired_bootstrap_90ci": {
+          "n_boot": 2000,
+          "anchor_model": "physicell_mads_frozen",
+          "models": {
+            "uncalibrated_physicell_default": {
+              "nrmse_ci90": [
+                0.293496,
+                0.303783
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.156517,
+                0.164847
+              ],
+              "prob_anchor_beats_rival": 1.0
+            },
+            "physicell_mads_frozen": {
+              "nrmse_ci90": [
+                0.131754,
+                0.144293
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.0,
+                0.0
+              ],
+              "prob_anchor_beats_rival": 0.0
+            },
+            "greenspan_1972": {
+              "nrmse_ci90": [
+                0.140366,
+                0.151097
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.00479,
+                0.010571
+              ],
+              "prob_anchor_beats_rival": 1.0
+            },
+            "blackbox_neural_ode_10seed": {
+              "nrmse_ci90": [
+                0.165106,
+                0.177809
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.031976,
+                0.034891
+              ],
+              "prob_anchor_beats_rival": 1.0
+            },
+            "blackbox_gru_rnn_10seed": {
+              "nrmse_ci90": [
+                0.155533,
+                0.168752
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.022564,
+                0.025663
+              ],
+              "prob_anchor_beats_rival": 1.0
+            },
+            "unconfined_corrector_c1": {
+              "nrmse_ci90": [
+                0.152907,
+                0.166282
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.017554,
+                0.025656
+              ],
+              "prob_anchor_beats_rival": 1.0
+            },
+            "neural_tier3_mads_c3": {
+              "nrmse_ci90": [
+                0.132987,
+                0.14553
+              ],
+              "paired_diff_vs_anchor_ci90": [
+                0.001195,
+                0.001269
+              ],
+              "prob_anchor_beats_rival": 1.0
+            }
+          }
+        },
+        "uncertainty_exp_f3": {
+          "n_hmc_draws": 256,
+          "bayesian_95_day_mean_coverage": {
+            "covered": 5,
+            "total": 30,
+            "pct": 16.67,
+            "by_observable": {
+              "r": "1/10",
+              "phi": "3/10",
+              "eta": "1/10"
+            }
+          },
+          "bayesian_95_individual_spheroid_coverage": {
+            "covered": 257,
+            "total": 489,
+            "pct": 52.56,
+            "by_observable": {
+              "r": 50.92,
+              "phi": 77.91,
+              "eta": 28.83
+            }
+          },
+          "split_conformal_90_individual_coverage": {
+            "covered": 260,
+            "total": 489,
+            "pct": 53.17,
+            "by_observable": {
+              "r": 46.01,
+              "phi": 75.46,
+              "eta": 38.04
+            }
+          },
+          "split_conformal_95_individual_coverage": {
+            "covered": 299,
+            "total": 489,
+            "pct": 61.15,
+            "by_observable": {
+              "r": 57.06,
+              "phi": 84.05,
+              "eta": 42.33
+            }
+          }
+        }
+      }
+    }
+  },
+  "elapsed_s": 46.24,
+  "hardware": {
+    "backend": "gpu",
+    "devices": [
+      "cuda:0"
+    ],
+    "nvidia_smi_mib": [
+      "NVIDIA GH200 120GB, 815, 97871, 99"
+    ],
+    "jax_allocator_peak_mib": 128.31,
+    "jax_allocator_live_mib": 0.16
+  }
+}

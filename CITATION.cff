@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+title: "physicell-mads: Differentiable Two-Dimensional Multicellular and Tumour-Immune Simulator"
+message: "If you use physicell-mads in your research, please cite this software and the Multi-Agent Differentiable Simulators paper below, along with upstream PhysiCell, BioFVM, Ozik et al., and Browning et al."
+type: software
+authors:
+  - family-names: "Urzúa"
+    given-names: Matias
+    affiliation: "University of Oxford"
+repository-code: "https://github.com/murzua7/physicell-mads"
+url: "https://github.com/murzua7/physicell-mads"
+license: BSD-3-Clause
+version: "1.0.0"
+date-released: "2026-12-22"
+keywords:
+  - differentiable-simulation
+  - agent-based-modeling
+  - systems-biology
+  - tumor-immune
+  - jax
+  - conservation-laws
+abstract: >
+  A double-precision differentiable two-dimensional multicellular and
+  tumour-immune Multi-Agent Differentiable Simulator (MADS) in Python and JAX,
+  ported from published PhysiCell, BioFVM, and pc4cancerimmune specifications
+  and validated against 994 public confocal melanoma spheroid observations from
+  Browning et al. (2021).
+preferred-citation:
+  type: article
+  authors:
+    - family-names: "Urzúa"
+      given-names: Matias
+    - family-names: Calinescu
+      given-names: Anisoara
+    - family-names: Wooldridge
+      given-names: Michael
+  title: "Multi-Agent Differentiable Simulators"
+  year: 2026
+  journal: "arXiv preprint arXiv:2612.22657"
+  identifiers:
+    - type: other
+      value: "arXiv:2612.22657"

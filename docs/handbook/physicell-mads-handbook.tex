@@ -1,0 +1,332 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.0cm,headheight=24pt]{geometry}
+\ifdefined\XeTeXrevision
+  \usepackage{fontspec}
+  \setmainfont{Liberation Serif}
+  \setmonofont[Scale=0.86]{Liberation Mono}
+\else
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ink}{HTML}{1B2430}
+\definecolor{slate}{HTML}{4A5568}
+\definecolor{accent}{HTML}{1B5E7A}
+\definecolor{tint}{HTML}{F2F7FA}
+\definecolor{rulecol}{HTML}{CBD5E0}
+\definecolor{warnbg}{HTML}{FDF6EC}
+\definecolor{warnbd}{HTML}{9A5B13}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\captionsetup{
+  font=small,
+  labelfont={bf,color=ink},
+  textfont={color=ink},
+  skip=6pt
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{slate}\textit{The physicell-mads Handbook}}
+\fancyhead[R]{\small\color{slate}\textit{Version 1.0.0}}
+\fancyfoot[C]{\small\color{slate}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulecol}\leaders\hrule height \headrulewidth\hfill}}
+
+\setlength{\parskip}{4.0pt}
+\setlength{\parindent}{0pt}
+\emergencystretch=1em
+
+\title{\vspace{-1.0cm}\textbf{\LARGE The physicell-mads Handbook}\\[6pt]
+\large\color{slate} Differentiable Two-Dimensional Multicellular and Tumour-Immune Simulation on \textit{mads-jax}}
+\author{Matias Urz\'ua\\
+\small\color{slate} Based on the public \textit{physicell-mads} repository (version 1.0.0)\\
+\footnotesize\color{slate} Built atop \textit{mads-jax} (version 0.2.0-dev, commit \texttt{35f3574}) and Multi-Agent Differentiable Simulators (\texttt{arXiv:2612.22657})}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+Agent-based models of cancer growth and tumour-immune interaction capture spatial oxygen depletion, necrotic core formation, cell-cell mechanics, and immune chemotaxis that continuum equations miss. Classical C++ simulators such as PhysiCell and BioFVM execute these dynamics faithfully, yet discrete cell-cycle switches and opaque memory loops prevent exact differentiation through multi-week trajectories. Fitting parameters or designing immunotherapy schedules therefore requires thousands of black-box rollouts. We built \texttt{physicell-mads} as an open-source (BSD 3-Clause) two-dimensional differentiable multicellular and tumour-immune simulator in double-precision Python and JAX, engineered directly on top of \texttt{mads-jax} and the Multi-Agent Differentiable Simulators (MADS) framework (Urz\'ua, Calinescu, and Wooldridge, 2026, \texttt{arXiv:2612.22657}). Every biological constant, transport law, and mechanical force traces line-by-line to published PhysiCell, BioFVM, and \texttt{pc4cancerimmune} specifications with zero invented biology. Across 17 source modules (9,847 lines) and 9 test suites (1,422 lines, 33 tests), \texttt{physicell-mads} matches upstream C++ PhysiCell to $1.52 \times 10^{-15}$ on oxygen and $5.05 \times 10^{-12}\,\mu\text{m}$ on position, accelerates five-parameter Jacobians by $80.6\times$ on one Grace Hopper GPU relative to 8-core C++ OpenMP, proves that lifting conservation confinement produces phantom cures understating surviving tumour burden by $79.9\%$ to $87.9\%$, and beats every neural and unconfined baseline on 538 held-out measurements from an unseen human melanoma cell line. This handbook explains the architecture, conservation laws, numerical solvers, empirical evidence, and a complete six-step worked example.
+\end{abstract}
+
+\section{Architecture and Integration with \texttt{mads-jax}}
+
+A multicellular cancer simulator tracks two coupled physical worlds at once. In the continuum microenvironment, dissolved oxygen diffuses inward from the culture-well boundary while living tumour cells consume it, and dying cancer cells secrete an immunostimulatory chemokine that diffuses outward. In the off-lattice agent layer, individual tumour cells proliferate in the oxygenated outer rim, arrest into quiescence under moderate hypoxia, undergo necrosis inside the oxygen-starved core, push against neighbouring cells through pairwise repulsion and adhesion potentials, and interact with migrating cytotoxic immune cells that chemotax up chemokine gradients, dock via elastic springs, and induce apoptosis.
+
+In ordinary scientific simulation code, exact conservation identities (mass balance of oxygen, chemokine, and cell populations), dated biophysical constants (such as oxygen diffusion length and cell-cycle transit durations), empirical validation patterns, and trainable phenotypic rates all live together as ordinary mutable numbers. When gradient-based optimisation runs through an unconstrained simulator, the optimiser can exploit numerical mass leaks, flatten smoothing widths into unphysical regimes, or fit historical growth curves while breaking counterfactual therapy predictions.
+
+\texttt{physicell-mads} solves this problem by building directly on the Multi-Agent Differentiable Simulators (MADS) framework introduced by Urz\'ua, Calinescu, and Wooldridge (2026, \texttt{arXiv:2612.22657}) and implemented in the public \texttt{mads-jax} library (\url{https://github.com/murzua7/mads-jax}). Figure~\ref{fig:stack} shows how the repository layers domain biology cleanly atop \texttt{mads-jax}. The ontology layer separates unlearnable conservation laws from dated physical constants and trainable behavioural rules. The trace-checked model builder compiles all six biological mechanisms in double-precision (\texttt{float64}) JAX, forbids undeclared reads or non-conserving writes, and locks every smoothing temperature so gradients can move only the declared biological parameters.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=0.35cm and 0.42cm,
+  box/.style={
+    rectangle, rounded corners=3pt, draw=accent, line width=0.8pt,
+    fill=tint, minimum width=2.55cm, minimum height=1.08cm,
+    align=center, font=\small\color{ink}
+  },
+  arr/.style={-Stealth, thick, color=accent},
+  ret/.style={-Stealth, thick, dashed, color=warnbd}
+]
+  \node[box] (b1) {\textbf{1. Ontology}\\{\scriptsize 4 levels, 4 ledgers}};
+  \node[box, right=of b1] (b2) {\textbf{2. BioFVM + Mech}\\{\scriptsize Thomas PDE + 2D forces}};
+  \node[box, right=of b2] (b3) {\textbf{3. Engines}\\{\scriptsize Spheroid + Immune}};
+  \node[box, right=of b3] (b4) {\textbf{4. Fit + Control}\\{\scriptsize AD, LM, HMC, therapy}};
+  \node[box, right=of b4] (b5) {\textbf{5. Audit}\\{\scriptsize C0--C5 + C++ parity}};
+
+  \draw[arr] (b1) -- (b2);
+  \draw[arr] (b2) -- (b3);
+  \draw[arr] (b3) -- (b4);
+  \draw[arr] (b4) -- (b5);
+  \draw[ret] (b5.south) -- ++(0,-0.45) -| node[pos=0.25, below, font=\scriptsize\color{warnbd}] {conservation checks, identifiability spectra, and held-out diagnostics return to the specification} (b1.south);
+\end{tikzpicture}
+\caption{The five-stage \texttt{physicell-mads} workflow built atop \texttt{mads-jax}. A four-level biological ontology constrains double-precision finite-volume diffusion, off-lattice mechanics, multi-week spheroid and tumour-immune engines, gradient-based calibration and control, and strict structural plus C++ parity audits.}
+\label{fig:stack}
+\end{figure}
+
+\section{Four Certainty Levels and Module Map}
+
+Every biological ingredient in \texttt{physicell-mads} belongs to one of four certainty levels declared in the ontology module and exported to a content-hashed configuration file.
+
+\begin{itemize}
+  \item \textbf{Level 0 (Constitutive necessities, unlearnable):} Exact double-entry conservation of four physical ledgers (oxygen mass, chemokine mass, total tumour cell mass, and total immune cell mass), strict non-negativity of all substrate and biomass stocks, exact pairwise action-reaction symmetry ($\sum_i \mathbf{F}_i = \mathbf{0}$), and radial spheroid shell ordering ($0 \le \eta \le \phi < 1$).
+  \item \textbf{Level 1 (Dated biophysical constants, gradient-locked):} Verbatim physical parameters cited with file and line numbers from Ghaffarizadeh et al.\ (2016, 2018), Ozik et al.\ (2018, 2019), \texttt{PhysiCell v1.14.2}, and \texttt{pc4cancerimmune v1.6.0} (including $D_{\text{O}_2} = 10^5\,\mu\text{m}^2/\text{min}$, boundary physioxia $38.0\,\text{mmHg}$, voxel spacing $\Delta x = 20\,\mu\text{m}$, and necrotic thresholds $5.0$ and $2.5\,\text{mmHg}$).
+  \item \textbf{Level 2 (Empirical validation targets, never hard-coded as rules):} Replicated limiting spheroid structure $(R, \phi, \eta)$ from Browning et al.\ (2021) Table~1 across 994 fixed confocal melanoma spheroids and stable tumour eradication targets from Ozik et al.\ (2019).
+  \item \textbf{Level 3 (Trainable biological closures):} Smoothly parameterised cell proliferation, hypoxic arrest and necrosis rates, pairwise repulsion and adhesion, immune chemotaxis, and contact-mediated tumour killing. Smoothing temperatures (\texttt{tau\_o2}, \texttt{tau\_onco}, \texttt{tau\_stock}) are marked non-trainable so parameter confinement (criterion \texttt{C5}) holds identically.
+\end{itemize}
+
+Table~\ref{tab:modules} lists all 17 source modules across \texttt{physicell\_mads/} (9,847 lines) alongside the 9 verification suites in \texttt{tests/} (1,422 lines, 33 tests).
+
+\begin{table}[t]
+\centering
+\caption{Module map of \texttt{physicell-mads} (version 1.0.0). All core physics modules remain bit-for-bit identical to the locked benchmark release tag.}
+\label{tab:modules}
+\small
+\begin{tabularx}{\textwidth}{@{}l r Y@{}}
+\toprule
+\textbf{Module} & \textbf{Lines} & \textbf{Role} \\
+\midrule
+\texttt{constants.py} & 145 & Verbatim published physical constants and Ozik (2019) Table~2 design bounds. \\
+\texttt{biofvm\_2d.py} & 463 & Implicit locally one-dimensional (LOD) Thomas 2D reaction-diffusion solver and Neumann mass-balance audit. \\
+\texttt{mechanics\_2d.py} & 165 & Pairwise repulsion-adhesion potentials, zero-distance gradient guards, elastic docking springs, and Adams-Bashforth updates. \\
+\texttt{ontology.py} & 728 & Canonical four-level \texttt{mads-jax} ontology (\texttt{physicell-2d-cancer-immune-mads}) and TOML export. \\
+\texttt{model.py} & 670 & Trace-checked \texttt{mads-jax} model implementing all six biological mechanisms and passing criteria \texttt{C0}--\texttt{C5}. \\
+\texttt{spheroid\_2d.py} & 713 & Multi-week 2D off-lattice melanoma spheroid simulator with contractive binary-tree mitosis and parabolic overflow relay. \\
+\texttt{cancer\_immune\_2d.py} & 717 & Full 21-day Ozik et al.\ (2019) 6-parameter tumour-immune benchmark engine ($75 \times 75$ grid, 889 tumour, 125 immune cells). \\
+\texttt{browning\_data.py} & 220 & Loader for the 994 public CC-BY-4.0 Browning (2021) spheroids, Greenspan inversion, and leak-free data splits. \\
+\texttt{greenspan\_baseline.py} & 171 & Exact three-phase Greenspan (1972) continuum baseline used as a physics benchmark. \\
+\texttt{parity.py} & 214 & Bit-level C++ \texttt{PhysiCell v1.14.2} / \texttt{BioFVM v1.1.7} differential parity runner. \\
+\texttt{synthetic\_gate.py} & 529 & Outside-the-menu synthetic biology recovery testbed gating model revisions. \\
+\texttt{uncertainty.py} & 838 & Volume-preserving quadratic-shear transport map plus Hybrid Hamiltonian and Metropolis-Hastings posterior sampling. \\
+\texttt{ablations/confinement.py} & 1,848 & Historical and counterfactual confinement experiments proving phantom-cure prevention. \\
+\texttt{ablations/speed\_and\_baselines.py} & 1,497 & Hard-vs-smooth gradients, CMA-ES race, scaling, same-server C++ vs JAX, and neural baseline suites. \\
+\texttt{ablations/control\_and\_stress.py} & 901 & Dynamic 14-bin immunotherapy scheduling, minimal relapse shock discovery, and Jacobian spectra. \\
+\texttt{\_\_init\_\_.py} + \texttt{ablations/\_\_init\_\_.py} & 28 & Public constant exports and subpackage declarations. \\
+\midrule
+\texttt{tests/*.py} (9 files) & 1,422 & 33 unit, conservation, gradient, parity, custody, and benchmark tests (all passing against public \texttt{mads-jax}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Differentiable Physics Solvers and Gradient Stability}
+
+Porting a stochastic off-lattice cell simulator into exact 64-bit automatic differentiation exposes two severe failure modes that naive reimplementations hit immediately:
+
+\begin{enumerate}
+  \item \textbf{Hard threshold gradient collapse.} PhysiCell uses piecewise-linear oxygen ramps and step-function immune-killing thresholds. Differentiating verbatim hard switches collapses gradient cosine similarity against central finite differences to $0.1874$ (with 17 sign flips across 72 checks) on the 6-parameter Ozik benchmark and $0.8066$ on the 5-parameter Browning spheroid benchmark. Replacing each switch with a named smooth stand-in from \texttt{mads\_jax.smooth} at fixed temperature restores cosine similarity to $0.999998$ (0 of 72 sign flips) and $1.000000$ respectively.
+  \item \textbf{Lyapunov chaos in cell birth allocation.} Fixed-shape JAX arrays cannot dynamically append new rows when a cell divides. Naive conveyor-belt or rotating-expander slot allocation creates cross-spheroid mass teleportation and amplifies reverse-mode gradient norms to $1.98 \times 10^{11}$ over 21 simulated days. \texttt{spheroid\_2d.py} cures this by pairing a contractive ($L_1 \le 1.0$) bidirectional local binary tree with a strictly local parabolic spatial-neighbour overflow relay ($\sum \text{out} = \sum \text{in}$ to machine precision) and global softmax speed scaling ($|\sum \mathbf{v}_{\text{eff}}| \le 10^{-13}$). That geometry cuts reverse-mode gradient norms by $1.2 \times 10^{12}\times$ (down to $0.168$), bounds cell mass below $1.62$ through Day~21, and preserves exact C++ parity on oxygen ($1.52 \times 10^{-15}$) and cell positions ($5.05 \times 10^{-12}\,\mu\text{m}$).
+\end{enumerate}
+
+For the microenvironment partial differential equation, \texttt{biofvm\_2d.py} implements BioFVM's implicit locally one-dimensional (LOD) Thomas tridiagonal sweeps in pure \texttt{float64} JAX and hoists the static tridiagonal matrix inverses outside the time loop (\texttt{precompute\_lod\_inv\_2d}), avoiding repeated scalar linear solves inside reverse-mode backpropagation. For cell mechanics, \texttt{mechanics\_2d.py} computes exact pairwise repulsion-adhesion potentials and symmetric Hookean docking springs with explicit zero-distance gradient guards so identical or padded cell slots never emit \texttt{NaN} gradients.
+
+\section{Key Empirical Findings}
+
+Every empirical claim in this repository was executed under a pre-registered split protocol on the 994 public Browning et al.\ (2021) melanoma spheroids: training (\texttt{WM983b}, 5,000 opening cells, $n = 119$), validation (\texttt{WM983b}, 2,500 opening cells, $n = 145$), and two held-out test groups evaluated strictly once after locking the simulator (\texttt{WM983b} 10,000 cells, $n = 146$, and the completely unseen melanoma cell line \texttt{WM793b}, $n = 538$). Table~\ref{tab:results} summarises the core measurements alongside honest physical boundaries.
+
+\begin{table}[t]
+\centering
+\caption{Verified empirical measurements from the locked benchmark release, checked automatically against raw archived receipts.}
+\label{tab:results}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{5.9cm} Y@{}}
+\toprule
+\textbf{Benchmark} & \textbf{Headline Measurement} & \textbf{Scientific Implication and Honest Caveat} \\
+\midrule
+Confinement Safety & Confined: $0.29 \to 0.29$ cells ($6.46 \times 10^{-16}$ gap). Unconfined/PINN: $57.1$--$138.1$ cells ($-79.9\%$ to $-87.9\%$ understatement). & Lifting conservation or unlocking smoothing widths creates catastrophic phantom cures during immunotherapy optimisation. \\
+Hard vs Smooth Gradients & Ozik 6D cosine: $0.1874 \to 0.999998$ ($17/72 \to 0/72$ flips). Browning 5D: $0.8066 \to 1.000000$. & Named smooth stand-ins in \texttt{float64} eliminate sign-flip collapse while reproducing C++ PhysiCell dynamics. \\
+Hardware Speed & 1 Grace Hopper GPU: $0.0547\,\text{s}$ fwd ($22.3\times$ vs 8-core C++), $0.1512\,\text{s}$ 5-JVP ($80.6\times$ OpenMP FD). & Honest CPU comparison: compiled C++ wins single-rollout speed on identical 8-core CPUs ($1.219\,\text{s}$ vs $5.252\,\text{s}$ JAX CPU). \\
+Bayesian Uncertainty & 24 chains, 2,640 draws: $\max \hat{R} = 1.0094$, $\min \text{ESS} = 1,179.1$, 1 divergence ($0.038\%$). & Volume-preserving quadratic-shear transport map cures banana-ridge curvature; day-mean coverage narrows under 2D-vs-3D bias. \\
+Control \& Stress & 14-bin equal-dose schedule cuts Day-21 tumour $-31.7\%$ ($421.5$ vs $617.2$); relapse shock norm $-21.0\%$. & Reverse stress test automatically discovers oncoprotein loss ($63.9\%$ share) as the primary relapse vulnerability. \\
+Held-Out \texttt{WM793b} ($n = 538$) & Confined MADS $0.21011$ (0 violations) beats Neural ODE ($0.25474$), GRU ($0.23328$), and Unconfined ($0.21442$, 6 viol.), $P = 1.000$. & Honest boundary: 3D Greenspan ($0.18219$) edges 2D MADS on pooled \texttt{WM793b} because 2D slices alter hypoxia onset; Neural ODE edges same-line \texttt{WM983b} 10k interpolation. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Scope, Limitations, and Licensing}
+
+Two clear physical boundaries define the scope of version 1.0.0. First, the simulator models a two-dimensional equatorial monolayer ($dz = 20\,\mu\text{m}$) rather than full three-dimensional spherical geometry. As documented transparently in the held-out \texttt{WM793b} evaluation, three-dimensional diffusion geometry explains why the analytical 3D Greenspan baseline edges 2D MADS on pooled cross-line error while 2D MADS wins outer radius accuracy and defeats every neural and unconfined model. Second, pairwise mechanics scales quadratically in agent count ($O(N^2)$), which remains fast up to $N = 1,024$ cells ($1.2\,\text{GiB}$ GPU memory) and reaches a $19.15\times$ reverse-to-forward ratio at $N = 2,048$. Extending to three dimensions with spatial cell-list neighbour search is planned for a future branch.
+
+\texttt{physicell-mads} is released under the \textbf{BSD 3-Clause License}, matching upstream \texttt{MathCancer/PhysiCell} and \texttt{MathCancer/BioFVM}. Full upstream copyright notices and the CC-BY-4.0 licence for the bundled Browning et al.\ (2021) melanoma dataset appear in \texttt{THIRD\_PARTY\_NOTICES.md}. In compliance with BSD 3-Clause condition 3, this package is an independent differentiable reimplementation and is not affiliated with or endorsed by Paul Macklin, the PhysiCell Project, or the BioFVM Project.
+
+\section{Worked Example: Building, Differentiating, Fitting, and Auditing a 2D Tumour-Immune Simulator Step by Step}
+
+The six steps below form one complete, self-contained runnable example verified automatically by continuous integration against public \texttt{mads-jax}. On a standard CPU, all six steps run in roughly 13 seconds.
+
+\paragraph{Step 1: Enable 64-bit precision and verify the four-level ontology.}
+We activate double precision in \texttt{mads-jax}, construct the four-level biological ontology on a compact $9 \times 9$ microenvironment grid holding 16 tumour cells and 4 immune cells, and run static verification.
+
+\begin{minipage}{\textwidth}
+\rule{\textwidth}{0.5pt}
+\vspace{-4pt}
+{\footnotesize\begin{verbatim}
+import jax, jax.numpy as jnp, mads_jax
+from physicell_mads.ontology import build_physicell_2d_ontology
+
+mads_jax.enable_float64()
+onto = build_physicell_2d_ontology(nx=9, ny=9, n_tumour=16, n_immune=4)
+print("Step 1 | ontology warnings:", onto.check())  # []
+\end{verbatim}}
+\vspace{-6pt}
+\rule{\textwidth}{0.5pt}
+\end{minipage}
+
+\textbf{What happens behind the scenes.} Calling \texttt{onto.check()} inspects the entire biological declaration in pure Python before any JAX arrays are allocated. It verifies that all four conservation groups (oxygen mass, chemokine mass, total tumour cell mass, and total immune cell mass) carry proof-level credentials and zero-sum flow templates, that every published constant from PhysiCell and BioFVM carries a valid literature date, and that every trainable biological mechanism includes documented process prose and consequences.
+
+\paragraph{Step 2: Build the trace-checked differentiable simulator.}
+Next, we compile all six biological mechanisms (microenvironment transport, cellular uptake and secretion, oxygen-dependent tumour phenotype, 2D cell mechanics, immune chemotaxis and docking, and immune-mediated tumour killing) against the checked ontology.
+
+\begin{minipage}{\textwidth}
+\rule{\textwidth}{0.5pt}
+\vspace{-4pt}
+{\footnotesize\begin{verbatim}
+from physicell_mads.model import build_physicell_2d_model
+
+model = build_physicell_2d_model(onto, dt_min=6.0)
+print("Step 2 | build warnings:", model.report.warnings)       # []
+print("Step 2 | ontology hash:", model.ontology_hash[:16])     # 38e5a024bc2992b3
+\end{verbatim}}
+\vspace{-6pt}
+\rule{\textwidth}{0.5pt}
+\end{minipage}
+
+\textbf{What happens behind the scenes.} \texttt{build\_physicell\_2d\_model} derives fixed array shapes for all 81 voxels, 16 tumour cells, 4 immune cells, and four directed spatial graphs, then traces every mechanism once inside a read-only sandbox. It refuses any undeclared state read, direct stock mutation, hidden constant array, or Python callback. It maps all 15 trainable biological parameters onto unconstrained log or logit coordinates while locking the three smoothing temperatures (\texttt{tau\_o2}, \texttt{tau\_onco}, \texttt{tau\_stock}) non-trainable.
+
+\paragraph{Step 3: Initialise the 2D microenvironment, tumour disc, and immune ring.}
+We construct the opening stocks and static spatial graph indices, plus the dated physical-constant inputs for a six-step rollout.
+
+\begin{minipage}{\textwidth}
+\rule{\textwidth}{0.5pt}
+\vspace{-4pt}
+{\footnotesize\begin{verbatim}
+from physicell_mads.model import make_2d_opening, make_2d_inputs, make_2d_dates
+
+steps = 6
+state, statics = make_2d_opening(model, nx=9, ny=9)
+inputs = make_2d_inputs(onto, steps=steps)
+dates = make_2d_dates(steps=steps)
+raw0 = model.init_params()
+\end{verbatim}}
+\vspace{-6pt}
+\rule{\textwidth}{0.5pt}
+\end{minipage}
+
+\textbf{What happens behind the scenes.} \texttt{make\_2d\_opening} fills all 81 voxels at boundary physioxia ($38.0\,\text{mmHg}$), places 16 tumour cells in a 2D disc and 4 immune cells in a surrounding ring, and wires four static directed graphs: the 4-neighbour voxel diffusion stencil, tumour-to-voxel and immune-to-voxel bilinear coupling edges, and immune-to-tumour contact links. Keeping edge indices inside \texttt{statics} allows XLA to compile one static-shape loop with zero dynamic reallocation.
+
+\paragraph{Step 4: Simulate forward and check all four double-entry conservation ledgers.}
+We run the compiled model for six steps and inspect both live tumour biomass and the maximum drift across all four conserved ledgers.
+
+\begin{minipage}{\textwidth}
+\rule{\textwidth}{0.5pt}
+\vspace{-4pt}
+{\footnotesize\begin{verbatim}
+from mads_jax.simulate import simulate
+
+_final, traj = simulate(model, raw0, state, statics, steps=steps,
+                        inputs=inputs, dates=dates, key=jax.random.PRNGKey(0))
+print("Opening -> final live tumour:",
+      float(jnp.sum(state["agents"]["tumour_cells"]["live_prolif"])),
+      "->", float(traj.observations["live_tumour_total"][-1]))  # 16.0000 -> 13.6119
+
+for name, s in traj.totals.items():
+    rel = float(jnp.max(jnp.abs(s - s[0]))) / max(abs(float(s[0])), 1.0)
+    print(f"{name}: rel drift = {rel:.2e}")
+# oxygen: 1.51e-16 | tumour population: 3.55e-16 | immune population: 2.22e-16
+\end{verbatim}}
+\vspace{-6pt}
+\rule{\textwidth}{0.5pt}
+\end{minipage}
+
+\textbf{What happens behind the scenes.} On every step inside the fused JAX scan, each biological mechanism returns strictly named flows, and \texttt{mads-jax} posts every flow on both its source and destination legs through the double-entry ledger. As immune cells dock and kill tumour cells (reducing live tumour mass from $16.0000$ to $13.6119$), the killed biomass moves into apoptotic and debris stocks while oxygen, chemokine, tumour-cell, and immune-cell totals stay conserved to 64-bit floating-point rounding.
+
+\paragraph{Step 5: Differentiate through the rollout and recover a parameter by gradient.}
+We differentiate terminal tumour burden with respect to the log immune killing rate using reverse-mode \texttt{jax.grad}, verify agreement against central finite differences, and recover a planted $2\times$ higher killing rate with exact 64-bit Levenberg-Marquardt.
+
+\begin{minipage}{\textwidth}
+\rule{\textwidth}{0.5pt}
+\vspace{-4pt}
+{\footnotesize\begin{verbatim}
+from mads_jax.inference import lm_refit
+
+def live_tumour_curve(raw):
+    return simulate(model, raw, state, statics, steps=steps, inputs=inputs,
+                    dates=dates, key=jax.random.PRNGKey(0))[1].observations["live_tumour_total"]
+
+log_k0 = raw0["immune_kill_rate"]
+grad_ad = float(jax.grad(lambda lk: live_tumour_curve(dict(raw0, immune_kill_rate=lk))[-1])(log_k0))
+eps = 1e-6
+grad_fd = float((live_tumour_curve(dict(raw0, immune_kill_rate=log_k0 + eps))[-1]
+                 - live_tumour_curve(dict(raw0, immune_kill_rate=log_k0 - eps))[-1]) / (2 * eps))
+print(f"AD={grad_ad:.6e}, FD={grad_fd:.6e}")  # AD=-2.061211e+00, FD=-2.061211e+00 (rel 8.37e-11)
+
+true_kill = 2.0 * float(model.values(raw0)["immune_kill_rate"])
+target = live_tumour_curve(dict(raw0, immune_kill_rate=jnp.log(true_kill)))
+fitted = lm_refit(lambda g, h: live_tumour_curve({**h, **g}) - target,
+                  {"immune_kill_rate": raw0["immune_kill_rate"]},
+                  {k: v for k, v in raw0.items() if k != "immune_kill_rate"}, iterations=12)
+print("Recovered kill rate:", float(model.values({**raw0, **fitted})["immune_kill_rate"]))  # 0.133333
+\end{verbatim}}
+\vspace{-6pt}
+\rule{\textwidth}{0.5pt}
+\end{minipage}
+
+\textbf{What happens behind the scenes.} Because every discrete biological decision uses a named smooth stand-in from \texttt{mads\_jax.smooth} at fixed temperature, reverse-mode \texttt{jax.grad} propagates sensitivities backward across all six steps, matching central finite differences to 10 significant digits ($-2.061211$, relative error $8.37 \times 10^{-11}$). Passing the residual curve to \texttt{lm\_refit} recovers the planted killing rate ($0.133333\,\text{min}^{-1}$) to six decimal places while keeping all four conservation ledgers exact on every trial iterate.
+
+\paragraph{Step 6: Run the six-criterion MADS structural audit.}
+Finally, we audit the compiled model and its simulated trajectory against all six MADS criteria (\texttt{C0} through \texttt{C5}) from Table~2 of Urz\'ua, Calinescu, and Wooldridge (2026).
+
+\begin{minipage}{\textwidth}
+\rule{\textwidth}{0.5pt}
+\vspace{-4pt}
+{\footnotesize\begin{verbatim}
+from mads_jax.audit import audit
+
+report = audit(model, trajectory=traj)
+print(report.table_row())  # C0 * C1 * C2 * C3 * C4 * C5 *  (MADS)
+for mark, (symbol, reason) in report.row.items():
+    print(mark, symbol, reason)
+\end{verbatim}}
+\vspace{-6pt}
+\rule{\textwidth}{0.5pt}
+\end{minipage}
+
+\textbf{What happens behind the scenes.} The audit inspects both the ontology and the traced JAX program graphs. It verifies 19 named smooth stand-in sites with zero unnamed discrete switches (\texttt{C0}), three distinct agent populations (\texttt{C1}), four typed spatial relation graphs (\texttt{C2}), live micro-to-macro feedback through \texttt{obs.live\_tumour\_total} (\texttt{C3}), two structural invariants and four conserved ledgers paired with four Browning and Ozik validation targets (\texttt{C4}), and strict parameter confinement keeping all non-behavioural constants and smoothing temperatures fixed (\texttt{C5}). Every criterion earns a full mark, certifying the model as a full Multi-Agent Differentiable Simulator.
+
+\end{document}

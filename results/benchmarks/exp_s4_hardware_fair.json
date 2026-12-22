@@ -1,0 +1,51 @@
+{
+  "experiment": "Exp S4: Same-Server Hardware-Fair Benchmark (C++ PhysiCell v1.14.2 OpenMP vs JAX CPU 0-GPU)",
+  "locked_splits_opened": false,
+  "host": "h200-2",
+  "cpu_model": "x86_64",
+  "n_cpu_threads": 8,
+  "jax_backend": "cpu",
+  "workload": {
+    "nx": 65,
+    "ny": 65,
+    "dx_um": 32.0,
+    "n_cells": 576,
+    "horizon_days": 14.0,
+    "n_macro_steps": 112,
+    "n_biofvm_substeps": 20,
+    "n_mech_substeps": 8
+  },
+  "cpp_physicell_v1_14_2_cpu": {
+    "physicell_version": "1.14.2",
+    "biofvm_version": "1.1.7",
+    "nx": 65,
+    "ny": 65,
+    "dx_um": 32.0,
+    "n_cells": 576,
+    "n_macro_steps": 112,
+    "n_biofvm_substeps": 20,
+    "n_mech_substeps": 8,
+    "n_threads_multi": 8,
+    "cpp_1thread_14d_fwd_s": 3.91486,
+    "cpp_omp_14d_fwd_s": 1.21932,
+    "min_o2_mmhg_1thread": 1.72742,
+    "min_o2_mmhg_omp": 1.73891,
+    "cpp_omp_central_fd_5d_grad_s": 12.1932,
+    "cpp_embarrassingly_parallel_fd_5d_lower_bound_s": 4.8936
+  },
+  "jax_physicell_mads_same_cpu_0gpu": {
+    "fwd_compile_s": 6.849,
+    "jvp_compile_s": 35.958,
+    "rev_compile_s": 37.2,
+    "fwd_14d_s": 5.2516,
+    "vmap6_fwd_per_rollout_s": 4.1442,
+    "jvp_5way_exact_grad_s": 31.405,
+    "rev_remat_exact_grad_s": 28.435
+  },
+  "same_cpu_ratios": {
+    "fwd_cpp_omp_over_jax_cpu": 0.232,
+    "grad_cpp_omp_fd_over_jax_cpu_jvp": 0.388,
+    "grad_cpp_omp_fd_over_jax_cpu_rev": 0.429,
+    "grad_cpp_mp_ideal_fd_over_jax_cpu_jvp": 0.156
+  }
+}

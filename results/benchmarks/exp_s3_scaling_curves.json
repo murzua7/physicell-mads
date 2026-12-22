@@ -1,0 +1,284 @@
+{
+  "experiment": "Exp S3: Horizon & Cell-Count Scaling Curves (Mirror of French Fig. 5)",
+  "locked_splits_opened": false,
+  "elapsed_s": 169.64,
+  "horizon_scaling_576_cells": [
+    {
+      "n_base": 72,
+      "n_max_cells": 576,
+      "horizon_days": 2.0,
+      "n_macro_steps": 16,
+      "fwd_compile_s": 1.393,
+      "rev_compile_s": 7.07,
+      "jvp_compile_s": 4.321,
+      "fwd_s": 0.00927,
+      "rev_remat_s": 0.04621,
+      "jvp_5way_s": 0.02194,
+      "rev_over_fwd": 4.986,
+      "jvp_over_fwd": 2.367,
+      "hardware": {
+        "backend": "gpu",
+        "devices": [
+          "cuda:0"
+        ],
+        "nvidia_smi_mib": [
+          "NVIDIA GH200 120GB, 1207, 97871, 55"
+        ],
+        "jax_allocator_peak_mib": 512.33,
+        "jax_allocator_live_mib": 0.0
+      }
+    },
+    {
+      "n_base": 72,
+      "n_max_cells": 576,
+      "horizon_days": 4.0,
+      "n_macro_steps": 32,
+      "fwd_compile_s": 1.445,
+      "rev_compile_s": 7.138,
+      "jvp_compile_s": 4.216,
+      "fwd_s": 0.01563,
+      "rev_remat_s": 0.10267,
+      "jvp_5way_s": 0.04346,
+      "rev_over_fwd": 6.567,
+      "jvp_over_fwd": 2.78,
+      "hardware": {
+        "backend": "gpu",
+        "devices": [
+          "cuda:0"
+        ],
+        "nvidia_smi_mib": [
+          "NVIDIA GH200 120GB, 1207, 97871, 97"
+        ],
+        "jax_allocator_peak_mib": 512.33,
+        "jax_allocator_live_mib": 0.0
+      }
+    },
+    {
+      "n_base": 72,
+      "n_max_cells": 576,
+      "horizon_days": 7.0,
+      "n_macro_steps": 56,
+      "fwd_compile_s": 1.523,
+      "rev_compile_s": 7.176,
+      "jvp_compile_s": 4.237,
+      "fwd_s": 0.02717,
+      "rev_remat_s": 0.17793,
+      "jvp_5way_s": 0.07574,
+      "rev_over_fwd": 6.548,
+      "jvp_over_fwd": 2.787,
+      "hardware": {
+        "backend": "gpu",
+        "devices": [
+          "cuda:0"
+        ],
+        "nvidia_smi_mib": [
+          "NVIDIA GH200 120GB, 1207, 97871, 99"
+        ],
+        "jax_allocator_peak_mib": 512.33,
+        "jax_allocator_live_mib": 0.0
+      }
+    },
+    {
+      "n_base": 72,
+      "n_max_cells": 576,
+      "horizon_days": 14.0,
+      "n_macro_steps": 112,
+      "fwd_compile_s": 1.56,
+      "rev_compile_s": 7.342,
+      "jvp_compile_s": 4.519,
+      "fwd_s": 0.05467,
+      "rev_remat_s": 0.35284,
+      "jvp_5way_s": 0.15123,
+      "rev_over_fwd": 6.454,
+      "jvp_over_fwd": 2.766,
+      "hardware": {
+        "backend": "gpu",
+        "devices": [
+          "cuda:0"
+        ],
+        "nvidia_smi_mib": [
+          "NVIDIA GH200 120GB, 1207, 97871, 99"
+        ],
+        "jax_allocator_peak_mib": 512.33,
+        "jax_allocator_live_mib": 0.0
+      }
+    },
+    {
+      "n_base": 72,
+      "n_max_cells": 576,
+      "horizon_days": 21.0,
+      "n_macro_steps": 168,
+      "fwd_compile_s": 1.532,
+      "rev_compile_s": 7.552,
+      "jvp_compile_s": 4.465,
+      "fwd_s": 0.08195,
+      "rev_remat_s": 0.53092,
+      "jvp_5way_s": 0.22653,
+      "rev_over_fwd": 6.478,
+      "jvp_over_fwd": 2.764,
+      "hardware": {
+        "backend": "gpu",
+        "devices": [
+          "cuda:0"
+        ],
+        "nvidia_smi_mib": [
+          "NVIDIA GH200 120GB, 1207, 97871, 0"
+        ],
+        "jax_allocator_peak_mib": 512.33,
+        "jax_allocator_live_mib": 0.0
+      }
+    },
+    {
+      "n_base": 72,
+      "n_max_cells": 576,
+      "horizon_days": 28.0,
+      "n_macro_steps": 224,
+      "fwd_compile_s": 1.54,
+      "rev_compile_s": 7.837,
+      "jvp_compile_s": 4.823,
+      "fwd_s": 0.12635,
+      "rev_remat_s": 0.70722,
+      "jvp_5way_s": 0.33452,
+      "rev_over_fwd": 5.598,
+      "jvp_over_fwd": 2.648,
+      "hardware": {
+        "backend": "gpu",
+        "devices": [
+          "cuda:0"
+        ],
+        "nvidia_smi_mib": [
+          "NVIDIA GH200 120GB, 1207, 97871, 99"
+        ],
+        "jax_allocator_peak_mib": 512.33,
+        "jax_allocator_live_mib": 0.0
+      }
+    }
+  ],
+  "cell_count_scaling_14_days": [
+    {
+      "n_base": 18,
+      "n_max_cells": 144,
+      "horizon_days": 14.0,
+      "n_macro_steps": 112,
+      "fwd_compile_s": 0.89,
+      "rev_compile_s": 4.568,
+      "jvp_compile_s": 2.282,
+      "fwd_s": 0.04364,
+      "rev_remat_s": 0.23193,
+      "jvp_5way_s": 0.07011,
+      "rev_over_fwd": 5.314,
+      "jvp_over_fwd": 1.607,
+      "hardware": {
+        "backend": "gpu",
+        "devices": [
+          "cuda:0"
+        ],
+        "nvidia_smi_mib": [
+          "NVIDIA GH200 120GB, 1207, 97871, 98"
+        ],
+        "jax_allocator_peak_mib": 512.33,
+        "jax_allocator_live_mib": 0.0
+      }
+    },
+    {
+      "n_base": 36,
+      "n_max_cells": 288,
+      "horizon_days": 14.0,
+      "n_macro_steps": 112,
+      "fwd_compile_s": 1.094,
+      "rev_compile_s": 4.97,
+      "jvp_compile_s": 3.313,
+      "fwd_s": 0.04808,
+      "rev_remat_s": 0.25784,
+      "jvp_5way_s": 0.08683,
+      "rev_over_fwd": 5.363,
+      "jvp_over_fwd": 1.806,
+      "hardware": {
+        "backend": "gpu",
+        "devices": [
+          "cuda:0"
+        ],
+        "nvidia_smi_mib": [
+          "NVIDIA GH200 120GB, 1207, 97871, 98"
+        ],
+        "jax_allocator_peak_mib": 512.33,
+        "jax_allocator_live_mib": 0.0
+      }
+    },
+    {
+      "n_base": 72,
+      "n_max_cells": 576,
+      "horizon_days": 14.0,
+      "n_macro_steps": 112,
+      "fwd_compile_s": 0.224,
+      "rev_compile_s": 1.561,
+      "jvp_compile_s": 0.884,
+      "fwd_s": 0.05534,
+      "rev_remat_s": 0.35408,
+      "jvp_5way_s": 0.15051,
+      "rev_over_fwd": 6.399,
+      "jvp_over_fwd": 2.72,
+      "hardware": {
+        "backend": "gpu",
+        "devices": [
+          "cuda:0"
+        ],
+        "nvidia_smi_mib": [
+          "NVIDIA GH200 120GB, 1207, 97871, 99"
+        ],
+        "jax_allocator_peak_mib": 512.33,
+        "jax_allocator_live_mib": 0.0
+      }
+    },
+    {
+      "n_base": 128,
+      "n_max_cells": 1024,
+      "horizon_days": 14.0,
+      "n_macro_steps": 112,
+      "fwd_compile_s": 2.079,
+      "rev_compile_s": 7.957,
+      "jvp_compile_s": 5.881,
+      "fwd_s": 0.06501,
+      "rev_remat_s": 0.53251,
+      "jvp_5way_s": 0.33862,
+      "rev_over_fwd": 8.192,
+      "jvp_over_fwd": 5.209,
+      "hardware": {
+        "backend": "gpu",
+        "devices": [
+          "cuda:0"
+        ],
+        "nvidia_smi_mib": [
+          "NVIDIA GH200 120GB, 2231, 97871, 100"
+        ],
+        "jax_allocator_peak_mib": 1024.0,
+        "jax_allocator_live_mib": 0.0
+      }
+    },
+    {
+      "n_base": 256,
+      "n_max_cells": 2048,
+      "horizon_days": 14.0,
+      "n_macro_steps": 112,
+      "fwd_compile_s": 2.743,
+      "rev_compile_s": 12.146,
+      "jvp_compile_s": 10.088,
+      "fwd_s": 0.10475,
+      "rev_remat_s": 2.00619,
+      "jvp_5way_s": 0.97696,
+      "rev_over_fwd": 19.151,
+      "jvp_over_fwd": 9.326,
+      "hardware": {
+        "backend": "gpu",
+        "devices": [
+          "cuda:0"
+        ],
+        "nvidia_smi_mib": [
+          "NVIDIA GH200 120GB, 6329, 97871, 100"
+        ],
+        "jax_allocator_peak_mib": 3829.27,
+        "jax_allocator_live_mib": 0.0
+      }
+    }
+  ]
+}

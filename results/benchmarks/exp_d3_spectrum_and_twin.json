@@ -1,0 +1,424 @@
+{
+  "experiment": "Exp D3: Exact Jacobian Singular-Value Spectra & 6-Start Noiseless Synthetic Twin",
+  "locked_splits_opened": false,
+  "elapsed_s": 44.79,
+  "browning_5d_spectrum_unconstrained": {
+    "jacobian_shape": [
+      24,
+      5
+    ],
+    "singular_values": [
+      0.3236182501338712,
+      0.16583000128228795,
+      0.03477067018567537,
+      0.005262665920374587,
+      0.00018792056356354487
+    ],
+    "condition_number": 1722.1,
+    "effective_rank_gt_10pct_smax": 3,
+    "modes": [
+      {
+        "mode": 1,
+        "singular_value": 0.3236182501338712,
+        "relative_to_max": 1.0,
+        "dominant_param": "o2_uptake_live_per_min",
+        "right_singular_vector": {
+          "prolif_rate_per_min": -0.1027,
+          "o2_uptake_live_per_min": 0.8086,
+          "o2_arrest_gap_mmhg": 0.5756,
+          "necrosis_rate_per_min": -0.0653,
+          "necrosis_clearance_per_min": 0.0008
+        }
+      },
+      {
+        "mode": 2,
+        "singular_value": 0.16583000128228795,
+        "relative_to_max": 0.51242,
+        "dominant_param": "o2_arrest_gap_mmhg",
+        "right_singular_vector": {
+          "prolif_rate_per_min": -0.1708,
+          "o2_uptake_live_per_min": -0.4997,
+          "o2_arrest_gap_mmhg": 0.6038,
+          "necrosis_rate_per_min": -0.5972,
+          "necrosis_clearance_per_min": 0.0017
+        }
+      },
+      {
+        "mode": 3,
+        "singular_value": 0.03477067018567537,
+        "relative_to_max": 0.10744,
+        "dominant_param": "prolif_rate_per_min",
+        "right_singular_vector": {
+          "prolif_rate_per_min": 0.976,
+          "o2_uptake_live_per_min": -0.03,
+          "o2_arrest_gap_mmhg": 0.2119,
+          "necrosis_rate_per_min": -0.0398,
+          "necrosis_clearance_per_min": -0.0049
+        }
+      },
+      {
+        "mode": 4,
+        "singular_value": 0.005262665920374587,
+        "relative_to_max": 0.01626,
+        "dominant_param": "necrosis_rate_per_min",
+        "right_singular_vector": {
+          "prolif_rate_per_min": 0.0874,
+          "o2_uptake_live_per_min": 0.3091,
+          "o2_arrest_gap_mmhg": -0.5091,
+          "necrosis_rate_per_min": -0.7983,
+          "necrosis_clearance_per_min": -0.0175
+        }
+      },
+      {
+        "mode": 5,
+        "singular_value": 0.00018792056356354487,
+        "relative_to_max": 0.00058,
+        "dominant_param": "necrosis_clearance_per_min",
+        "right_singular_vector": {
+          "prolif_rate_per_min": -0.0067,
+          "o2_uptake_live_per_min": -0.0054,
+          "o2_arrest_gap_mmhg": 0.0094,
+          "necrosis_rate_per_min": 0.0131,
+          "necrosis_clearance_per_min": -0.9998
+        }
+      }
+    ]
+  },
+  "browning_5d_spectrum_log_physical": {
+    "jacobian_shape": [
+      24,
+      5
+    ],
+    "singular_values": [
+      0.24169830132267234,
+      0.1316681503193945,
+      0.05830687439378125,
+      0.0026929256289956495,
+      0.0004332639031863348
+    ],
+    "condition_number": 557.85,
+    "effective_rank_gt_10pct_smax": 3,
+    "modes": [
+      {
+        "mode": 1,
+        "singular_value": 0.24169830132267234,
+        "relative_to_max": 1.0,
+        "dominant_param": "o2_uptake_live_per_min",
+        "right_singular_vector": {
+          "prolif_rate_per_min": -0.3933,
+          "o2_uptake_live_per_min": 0.8101,
+          "o2_arrest_gap_mmhg": 0.4325,
+          "necrosis_rate_per_min": -0.0433,
+          "necrosis_clearance_per_min": 0.0028
+        }
+      },
+      {
+        "mode": 2,
+        "singular_value": 0.1316681503193945,
+        "relative_to_max": 0.54476,
+        "dominant_param": "prolif_rate_per_min",
+        "right_singular_vector": {
+          "prolif_rate_per_min": -0.7261,
+          "o2_uptake_live_per_min": -0.533,
+          "o2_arrest_gap_mmhg": 0.3073,
+          "necrosis_rate_per_min": -0.307,
+          "necrosis_clearance_per_min": 0.0054
+        }
+      },
+      {
+        "mode": 3,
+        "singular_value": 0.05830687439378125,
+        "relative_to_max": 0.24124,
+        "dominant_param": "o2_arrest_gap_mmhg",
+        "right_singular_vector": {
+          "prolif_rate_per_min": 0.5637,
+          "o2_uptake_live_per_min": -0.1278,
+          "o2_arrest_gap_mmhg": 0.712,
+          "necrosis_rate_per_min": -0.3988,
+          "necrosis_clearance_per_min": 0.0004
+        }
+      },
+      {
+        "mode": 4,
+        "singular_value": 0.0026929256289956495,
+        "relative_to_max": 0.01114,
+        "dominant_param": "necrosis_rate_per_min",
+        "right_singular_vector": {
+          "prolif_rate_per_min": 0.0171,
+          "o2_uptake_live_per_min": 0.2072,
+          "o2_arrest_gap_mmhg": -0.4584,
+          "necrosis_rate_per_min": -0.8605,
+          "necrosis_clearance_per_min": -0.0782
+        }
+      },
+      {
+        "mode": 5,
+        "singular_value": 0.0004332639031863348,
+        "relative_to_max": 0.00179,
+        "dominant_param": "necrosis_clearance_per_min",
+        "right_singular_vector": {
+          "prolif_rate_per_min": -0.0062,
+          "o2_uptake_live_per_min": -0.0169,
+          "o2_arrest_gap_mmhg": 0.0391,
+          "necrosis_rate_per_min": 0.0656,
+          "necrosis_clearance_per_min": -0.9969
+        }
+      }
+    ]
+  },
+  "ozik_6d_spectrum_default": {
+    "jacobian_shape": [
+      56,
+      6
+    ],
+    "singular_values": [
+      0.5793085007850451,
+      0.029359530689951438,
+      0.01046209509701191,
+      0.008231433466517519,
+      0.004310763651171746,
+      0.001465367506361579
+    ],
+    "condition_number": 395.33,
+    "effective_rank_gt_10pct_smax": 1,
+    "modes": [
+      {
+        "mode": 1,
+        "singular_value": 0.5793085007850451,
+        "relative_to_max": 1.0,
+        "dominant_param": "d2_oncoprotein_threshold",
+        "right_singular_vector": {
+          "d1_immune_apoptosis_rate_per_min": -0.2388,
+          "d2_oncoprotein_threshold": -0.6623,
+          "d3_immune_kill_rate_per_min": 0.3908,
+          "d4_immune_attachment_rate_per_min": 0.5777,
+          "d5_immune_attachment_lifetime_min": 0.031,
+          "d6_immune_migration_bias": 0.1298
+        }
+      },
+      {
+        "mode": 2,
+        "singular_value": 0.029359530689951438,
+        "relative_to_max": 0.05068,
+        "dominant_param": "d1_immune_apoptosis_rate_per_min",
+        "right_singular_vector": {
+          "d1_immune_apoptosis_rate_per_min": -0.6984,
+          "d2_oncoprotein_threshold": -0.2948,
+          "d3_immune_kill_rate_per_min": -0.4403,
+          "d4_immune_attachment_rate_per_min": -0.3799,
+          "d5_immune_attachment_lifetime_min": -0.1386,
+          "d6_immune_migration_bias": 0.2607
+        }
+      },
+      {
+        "mode": 3,
+        "singular_value": 0.01046209509701191,
+        "relative_to_max": 0.01806,
+        "dominant_param": "d6_immune_migration_bias",
+        "right_singular_vector": {
+          "d1_immune_apoptosis_rate_per_min": 0.0818,
+          "d2_oncoprotein_threshold": -0.4708,
+          "d3_immune_kill_rate_per_min": 0.0744,
+          "d4_immune_attachment_rate_per_min": -0.4474,
+          "d5_immune_attachment_lifetime_min": 0.4607,
+          "d6_immune_migration_bias": -0.5947
+        }
+      },
+      {
+        "mode": 4,
+        "singular_value": 0.008231433466517519,
+        "relative_to_max": 0.01421,
+        "dominant_param": "d1_immune_apoptosis_rate_per_min",
+        "right_singular_vector": {
+          "d1_immune_apoptosis_rate_per_min": 0.6641,
+          "d2_oncoprotein_threshold": -0.4985,
+          "d3_immune_kill_rate_per_min": -0.321,
+          "d4_immune_attachment_rate_per_min": -0.1355,
+          "d5_immune_attachment_lifetime_min": -0.2959,
+          "d6_immune_migration_bias": 0.3186
+        }
+      },
+      {
+        "mode": 5,
+        "singular_value": 0.004310763651171746,
+        "relative_to_max": 0.00744,
+        "dominant_param": "d3_immune_kill_rate_per_min",
+        "right_singular_vector": {
+          "d1_immune_apoptosis_rate_per_min": 0.0123,
+          "d2_oncoprotein_threshold": 0.0218,
+          "d3_immune_kill_rate_per_min": 0.7144,
+          "d4_immune_attachment_rate_per_min": -0.5463,
+          "d5_immune_attachment_lifetime_min": -0.0698,
+          "d6_immune_migration_bias": 0.4308
+        }
+      },
+      {
+        "mode": 6,
+        "singular_value": 0.001465367506361579,
+        "relative_to_max": 0.00253,
+        "dominant_param": "d5_immune_attachment_lifetime_min",
+        "right_singular_vector": {
+          "d1_immune_apoptosis_rate_per_min": -0.0855,
+          "d2_oncoprotein_threshold": -0.0616,
+          "d3_immune_kill_rate_per_min": 0.1856,
+          "d4_immune_attachment_rate_per_min": -0.0698,
+          "d5_immune_attachment_lifetime_min": -0.8217,
+          "d6_immune_migration_bias": -0.5239
+        }
+      }
+    ]
+  },
+  "ozik_6d_spectrum_hard_evasion": {
+    "jacobian_shape": [
+      56,
+      6
+    ],
+    "singular_values": [
+      0.09716565584505892,
+      0.009094674425678339,
+      0.003511805491139996,
+      0.0006094095849749082,
+      0.0001880630953073256,
+      1.759805187638762e-05
+    ],
+    "condition_number": 5521.39,
+    "effective_rank_gt_10pct_smax": 1,
+    "modes": [
+      {
+        "mode": 1,
+        "singular_value": 0.09716565584505892,
+        "relative_to_max": 1.0,
+        "dominant_param": "d2_oncoprotein_threshold",
+        "right_singular_vector": {
+          "d1_immune_apoptosis_rate_per_min": -0.2848,
+          "d2_oncoprotein_threshold": -0.8807,
+          "d3_immune_kill_rate_per_min": 0.104,
+          "d4_immune_attachment_rate_per_min": 0.3515,
+          "d5_immune_attachment_lifetime_min": -0.0034,
+          "d6_immune_migration_bias": 0.0945
+        }
+      },
+      {
+        "mode": 2,
+        "singular_value": 0.009094674425678339,
+        "relative_to_max": 0.0936,
+        "dominant_param": "d6_immune_migration_bias",
+        "right_singular_vector": {
+          "d1_immune_apoptosis_rate_per_min": -0.6394,
+          "d2_oncoprotein_threshold": 0.0395,
+          "d3_immune_kill_rate_per_min": -0.1676,
+          "d4_immune_attachment_rate_per_min": -0.1735,
+          "d5_immune_attachment_lifetime_min": -0.0122,
+          "d6_immune_migration_bias": -0.7289
+        }
+      },
+      {
+        "mode": 3,
+        "singular_value": 0.003511805491139996,
+        "relative_to_max": 0.03614,
+        "dominant_param": "d1_immune_apoptosis_rate_per_min",
+        "right_singular_vector": {
+          "d1_immune_apoptosis_rate_per_min": 0.6776,
+          "d2_oncoprotein_threshold": -0.2098,
+          "d3_immune_kill_rate_per_min": 0.1183,
+          "d4_immune_attachment_rate_per_min": 0.1698,
+          "d5_immune_attachment_lifetime_min": 0.0172,
+          "d6_immune_migration_bias": -0.6737
+        }
+      },
+      {
+        "mode": 4,
+        "singular_value": 0.0006094095849749082,
+        "relative_to_max": 0.00627,
+        "dominant_param": "d4_immune_attachment_rate_per_min",
+        "right_singular_vector": {
+          "d1_immune_apoptosis_rate_per_min": -0.1713,
+          "d2_oncoprotein_threshold": 0.4144,
+          "d3_immune_kill_rate_per_min": 0.0994,
+          "d4_immune_attachment_rate_per_min": 0.8861,
+          "d5_immune_attachment_lifetime_min": -0.0112,
+          "d6_immune_migration_bias": -0.0609
+        }
+      },
+      {
+        "mode": 5,
+        "singular_value": 0.0001880630953073256,
+        "relative_to_max": 0.00194,
+        "dominant_param": "d3_immune_kill_rate_per_min",
+        "right_singular_vector": {
+          "d1_immune_apoptosis_rate_per_min": -0.1457,
+          "d2_oncoprotein_threshold": 0.0847,
+          "d3_immune_kill_rate_per_min": 0.9679,
+          "d4_immune_attachment_rate_per_min": -0.1794,
+          "d5_immune_attachment_lifetime_min": 0.0155,
+          "d6_immune_migration_bias": -0.0477
+        }
+      },
+      {
+        "mode": 6,
+        "singular_value": 1.759805187638762e-05,
+        "relative_to_max": 0.00018,
+        "dominant_param": "d5_immune_attachment_lifetime_min",
+        "right_singular_vector": {
+          "d1_immune_apoptosis_rate_per_min": 0.0201,
+          "d2_oncoprotein_threshold": -0.0044,
+          "d3_immune_kill_rate_per_min": 0.0177,
+          "d4_immune_attachment_rate_per_min": -0.0088,
+          "d5_immune_attachment_lifetime_min": -0.9996,
+          "d6_immune_migration_bias": -0.003
+        }
+      }
+    ]
+  },
+  "browning_6start_noiseless_twin": {
+    "stiff_modes_count": 3,
+    "per_start": [
+      {
+        "start_idx": 0,
+        "recovered_nrmse": 0.0004145006091609362,
+        "theta_l2_error": 0.98443,
+        "stiff_subspace_l2_error": 0.00666,
+        "flat_subspace_l2_error": 0.9844
+      },
+      {
+        "start_idx": 1,
+        "recovered_nrmse": 0.004759280635596566,
+        "theta_l2_error": 1.6895,
+        "stiff_subspace_l2_error": 0.30238,
+        "flat_subspace_l2_error": 1.66222
+      },
+      {
+        "start_idx": 2,
+        "recovered_nrmse": 0.0003468073869418623,
+        "theta_l2_error": 0.89729,
+        "stiff_subspace_l2_error": 0.00514,
+        "flat_subspace_l2_error": 0.89727
+      },
+      {
+        "start_idx": 3,
+        "recovered_nrmse": 0.00036393193105256475,
+        "theta_l2_error": 0.92085,
+        "stiff_subspace_l2_error": 0.00552,
+        "flat_subspace_l2_error": 0.92083
+      },
+      {
+        "start_idx": 4,
+        "recovered_nrmse": 0.00036621395268266973,
+        "theta_l2_error": 0.92387,
+        "stiff_subspace_l2_error": 0.00557,
+        "flat_subspace_l2_error": 0.92385
+      },
+      {
+        "start_idx": 5,
+        "recovered_nrmse": 0.0005512068836471748,
+        "theta_l2_error": 1.12776,
+        "stiff_subspace_l2_error": 0.00995,
+        "flat_subspace_l2_error": 1.12772
+      }
+    ],
+    "min_recovered_nrmse": 0.0003468073869418623,
+    "median_recovered_nrmse": 0.000390357280921803,
+    "max_recovered_nrmse": 0.004759280635596566,
+    "starts_below_1e_3": 5
+  }
+}

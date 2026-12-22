@@ -1,0 +1,71 @@
+{
+  "experiment": "Exp S1: Hard-Threshold vs Smooth Gradient Alignment & Forward/Reverse/JVP/FD Timing",
+  "locked_splits_opened": false,
+  "elapsed_s": 57.24,
+  "hardware": {
+    "backend": "gpu",
+    "devices": [
+      "cuda:0"
+    ],
+    "nvidia_smi_mib": [
+      "NVIDIA GH200 120GB, 1217, 97871, 73"
+    ],
+    "jax_allocator_peak_mib": 512.33,
+    "jax_allocator_live_mib": 0.33
+  },
+  "browning_5d": {
+    "timing_s": {
+      "forward": 0.05516,
+      "reverse_remat": 0.31292,
+      "jvp_5way": 0.15122,
+      "central_fd_10fwd_est": 0.55163,
+      "rev_over_fwd": 5.673,
+      "jvp_over_fwd": 2.741,
+      "fd_over_rev": 1.763,
+      "fd_over_jvp": 3.648
+    },
+    "gradient_alignment": {
+      "n_probes": 12,
+      "n_total_components": 60,
+      "smooth_ad_vs_smooth_fd_mean_cosine": 1.0,
+      "smooth_ad_vs_smooth_fd_min_cosine": 1.0,
+      "smooth_ad_vs_smooth_fd_sign_flips": 0,
+      "smooth_ad_vs_smooth_fd_active_components": 56,
+      "hard_ad_vs_hard_fd_mean_cosine": 0.806643,
+      "hard_ad_vs_hard_fd_min_cosine": -0.033424,
+      "hard_ad_vs_hard_fd_sign_flips": 4,
+      "hard_ad_vs_hard_fd_active_components": 42,
+      "hard_ad_zeroed_components": 0,
+      "smooth_ad_vs_hard_fd_mean_cosine": 0.503652,
+      "smooth_ad_vs_hard_fd_sign_flips": 8,
+      "mean_abs_primal_gap_smooth_vs_hard": 0.025901
+    }
+  },
+  "ozik_6d": {
+    "timing_s": {
+      "forward": 0.02795,
+      "reverse_remat": 0.19806,
+      "jvp_6way": 0.08568,
+      "central_fd_12fwd_est": 0.33543,
+      "rev_over_fwd": 7.086,
+      "jvp_over_fwd": 3.065,
+      "fd_over_rev": 1.694
+    },
+    "gradient_alignment": {
+      "n_probes": 12,
+      "n_total_components": 72,
+      "smooth_ad_vs_smooth_fd_mean_cosine": 0.999998,
+      "smooth_ad_vs_smooth_fd_min_cosine": 0.999971,
+      "smooth_ad_vs_smooth_fd_sign_flips": 0,
+      "smooth_ad_vs_smooth_fd_active_components": 72,
+      "hard_ad_vs_hard_fd_mean_cosine": 0.187425,
+      "hard_ad_vs_hard_fd_min_cosine": -0.984901,
+      "hard_ad_vs_hard_fd_sign_flips": 17,
+      "hard_ad_vs_hard_fd_active_components": 72,
+      "hard_ad_zeroed_components": 0,
+      "smooth_ad_vs_hard_fd_mean_cosine": 0.574573,
+      "smooth_ad_vs_hard_fd_sign_flips": 19,
+      "mean_abs_primal_gap_smooth_vs_hard": 1.586674
+    }
+  }
+}

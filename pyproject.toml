@@ -1,0 +1,68 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "physicell-mads"
+version = "1.0.0"
+description = "Two-dimensional differentiable multicellular and tumour-immune Multi-Agent Differentiable Simulator (MADS) ported verbatim from PhysiCell onto mads-jax."
+readme = "README.md"
+license = "BSD-3-Clause"
+requires-python = ">=3.12"
+authors = [{ name = "Matias Urzúa" }]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: BSD License",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = [
+    "mads-jax @ git+https://github.com/murzua7/mads-jax.git@35f3574",
+    "jax>=0.4.30",
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "optax>=0.2.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/murzua7/physicell-mads"
+Repository = "https://github.com/murzua7/physicell-mads"
+Issues = "https://github.com/murzua7/physicell-mads/issues"
+
+[project.optional-dependencies]
+cuda12 = [
+    "jax[cuda12]>=0.4.30",
+]
+
+[tool.uv.sources]
+mads-jax = { git = "https://github.com/murzua7/mads-jax", rev = "35f3574" }
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["physicell_mads"]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["physicell_mads", "tests"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
