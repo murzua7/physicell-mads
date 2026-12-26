@@ -77,6 +77,14 @@ class CancerImmune2DConfig:
         return 0.5 * self.nx * self.dx_um
 
     @property
+    def y_min(self) -> float:
+        return -0.5 * self.ny * self.dx_um
+
+    @property
+    def y_max(self) -> float:
+        return 0.5 * self.ny * self.dx_um
+
+    @property
     def voxel_volume_um3(self) -> float:
         return self.dx_um**3
 
@@ -175,7 +183,7 @@ def _phi1(x: Array) -> Array:
     return jnp.where(x > 1e-6, exact, taylor)
 
 
-def _smooth_box(x: Array, lo: float, hi: float, width: float = 2.0) -> Array:
+def _smooth_box(x: Array, lo: float | Array, hi: float | Array, width: float = 2.0) -> Array:
     """Smooth C^infty surrogate for clip(x, lo, hi) keeping non-zero boundary gradients."""
     return lo + width * jax.nn.softplus((x - lo) / width) - width * jax.nn.softplus((x - hi) / width)
 
@@ -391,7 +399,7 @@ def cancer_immune_step(
         t_o2_upt,
         dt=cfg.dt_biofvm_min,
         x_min=cfg.x_min,
-        y_min=cfg.x_min,
+        y_min=cfg.y_min,
         dx=cfg.dx_um,
         voxel_volume=cfg.voxel_volume_um3,
         bilinear=True,
@@ -407,7 +415,7 @@ def cancer_immune_step(
         i_o2_upt,
         dt=cfg.dt_biofvm_min,
         x_min=cfg.x_min,
-        y_min=cfg.x_min,
+        y_min=cfg.y_min,
         dx=cfg.dx_um,
         voxel_volume=cfg.voxel_volume_um3,
         bilinear=True,
@@ -427,7 +435,7 @@ def cancer_immune_step(
         t_zeros,
         dt=cfg.dt_biofvm_min,
         x_min=cfg.x_min,
-        y_min=cfg.x_min,
+        y_min=cfg.y_min,
         dx=cfg.dx_um,
         voxel_volume=cfg.voxel_volume_um3,
         bilinear=True,
@@ -455,10 +463,10 @@ def cancer_immune_step(
     )
     o2_led_max = jnp.max(o2_led_hist)
     ch_led_max = jnp.max(ch_led_hist)
-    po2_t = sample_field_bilinear_2d(o2_next, state.tumour_pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+    po2_t = sample_field_bilinear_2d(o2_next, state.tumour_pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
     gch_x, gch_y = compute_gradients_2d(ch_next, dx=cfg.dx_um)
-    grad_i_x = sample_field_bilinear_2d(gch_x, state.immune_pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
-    grad_i_y = sample_field_bilinear_2d(gch_y, state.immune_pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+    grad_i_x = sample_field_bilinear_2d(gch_x, state.immune_pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
+    grad_i_y = sample_field_bilinear_2d(gch_y, state.immune_pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
 
     # ------------------------------------------------------------------
     # 2. Immune Chemotaxis, Soft Contact Docking, and Antigenic Killing
@@ -566,8 +574,12 @@ def cancer_immune_step(
     # at the physical steric boundary of solid tumour cells (live + uncleared dead) right
     # inside the 18 um attachment zone. As rim tumour cells die and clear, solid mass falls
     # and immune cells naturally infiltrate deeper into the tumour.
-    bound_lo = cfg.x_min + cfg.dx_um
-    bound_hi = cfg.x_max - cfg.dx_um
+    bound_x_lo = cfg.x_min + cfg.dx_um
+    bound_x_hi = cfg.x_max - cfg.dx_um
+    bound_y_lo = cfg.y_min + cfg.dx_um
+    bound_y_hi = cfg.y_max - cfg.dx_um
+    bound_lo_xy = jnp.asarray([bound_x_lo, bound_y_lo], dtype=jnp.float64)
+    bound_hi_xy = jnp.asarray([bound_x_hi, bound_y_hi], dtype=jnp.float64)
     t_solid = state.t_live + state.t_apop + state.t_necr
     # Conditional free-vs-docked ratio (smooth denominator, invariant to uniform d1 survival scaling!)
     free_ratio = state.i_free / (state.i_free + state.i_docked + 1e-12)
@@ -583,8 +595,8 @@ def cancer_immune_step(
             axis=1,
         )
         in_contact_sub = jax.nn.sigmoid((solid_sub - 0.5) / 0.15)
-        gx_c = sample_field_bilinear_2d(gch_x, ip_cur, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
-        gy_c = sample_field_bilinear_2d(gch_y, ip_cur, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+        gx_c = sample_field_bilinear_2d(gch_x, ip_cur, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
+        gy_c = sample_field_bilinear_2d(gch_y, ip_cur, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
         gv = jnp.stack([gx_c, gy_c], axis=-1)
         gn = jnp.sqrt(jnp.sum(gv * gv, axis=-1, keepdims=True) + 1e-14)
         step_dir = (1.0 - alpha_p) * state.immune_mot_dir + alpha_p * params.immune_migration_bias * (gv / gn)
@@ -593,7 +605,7 @@ def cancer_immune_step(
             * (free_ratio * (1.0 - in_contact_sub) * active_flag)[:, None]
             * step_dir
         )
-        ip_next_sub = _smooth_box(ip_cur + dt_chemo * v_step, bound_lo, bound_hi, width=2.0)
+        ip_next_sub = _smooth_box(ip_cur + dt_chemo * v_step, bound_lo_xy, bound_hi_xy, width=2.0)
         return ip_next_sub, None
 
     ip_drifted, _ = jax.lax.scan(chemo_sub, state.immune_pos, None, length=n_chemo_sub)
@@ -616,10 +628,10 @@ def cancer_immune_step(
         vt_wall = smooth_virtual_wall_velocity_2d(
             tp,
             t_rad_vec,
-            x_min=bound_lo,
-            x_max=bound_hi,
-            y_min=bound_lo,
-            y_max=bound_hi,
+            x_min=bound_x_lo,
+            x_max=bound_x_hi,
+            y_min=bound_y_lo,
+            y_max=bound_y_hi,
         )
         vt_dock, vi_dock = elastic_docking_velocity_2d(
             tp, ip, attach_matrix, elastic_coeff=ci.elastic_coefficient_per_min
@@ -627,10 +639,10 @@ def cancer_immune_step(
         vi_wall = smooth_virtual_wall_velocity_2d(
             ip,
             i_rad_vec,
-            x_min=bound_lo,
-            x_max=bound_hi,
-            y_min=bound_lo,
-            y_max=bound_hi,
+            x_min=bound_x_lo,
+            x_max=bound_x_hi,
+            y_min=bound_y_lo,
+            y_max=bound_y_hi,
         )
         tp_n, tvp_n = adams_bashforth_position_step_2d(tp, vt_pair + vt_wall + vt_dock, tvp, dt=cfg.dt_mech_min)
         vi_tot = (vi_dock + vi_wall) * (1.0 if immune_active else 0.0)

@@ -164,6 +164,8 @@ def precompute_lod_inv_2d(
         half_dec = 0.5 * float(dt) * float(decay)
 
         def _inv_1d(n: int) -> Array:
+            if n == 1:
+                return jnp.asarray([[1.0 / (1.0 + half_dec)]], dtype=jnp.float64)
             main = np.full((n,), 1.0 + half_dec + 2.0 * r, dtype=np.float64)
             main[0] = 1.0 + half_dec + r
             main[-1] = 1.0 + half_dec + r

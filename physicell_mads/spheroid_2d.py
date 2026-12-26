@@ -79,6 +79,14 @@ class Spheroid2DConfig:
         return 0.5 * self.nx * self.dx_um
 
     @property
+    def y_min(self) -> float:
+        return -0.5 * self.ny * self.dx_um
+
+    @property
+    def y_max(self) -> float:
+        return 0.5 * self.ny * self.dx_um
+
+    @property
     def voxel_volume_um3(self) -> float:
         # Exact PhysiCell 2D monolayer slice thickness dz = 20.0 um (BioFVM_mesh.cpp)
         return self.dx_um * self.dx_um * 20.0
@@ -487,7 +495,7 @@ def spheroid_macro_step(
         upt_o2,
         dt=cfg.dt_biofvm_min,
         x_min=cfg.x_min,
-        y_min=cfg.x_min,
+        y_min=cfg.y_min,
         dx=cfg.dx_um,
         voxel_volume=cfg.voxel_volume_um3,
         bilinear=True,
@@ -509,7 +517,7 @@ def spheroid_macro_step(
 
     o2_next, o2_led_hist = jax.lax.scan(biofvm_substep, state.o2_grid, None, length=cfg.n_biofvm_substeps)
     o2_ledger_max = jnp.max(o2_led_hist)
-    po2_cells = sample_field_bilinear_2d(o2_next, state.pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+    po2_cells = sample_field_bilinear_2d(o2_next, state.pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
 
     # ------------------------------------------------------------------
     # 2. Verbatim PhysiCell O2 ramps, exact _phi1 competing hazards, clearance
@@ -634,8 +642,8 @@ def spheroid_macro_step(
             radii,
             x_min=cfg.x_min + cfg.dx_um,
             x_max=cfg.x_max - cfg.dx_um,
-            y_min=cfg.x_min + cfg.dx_um,
-            y_max=cfg.x_max - cfg.dx_um,
+            y_min=cfg.y_min + cfg.dx_um,
+            y_max=cfg.y_max - cfg.dx_um,
         )
         # pairwise_mechanics_velocity_2d already weights pairs by alive_i * alive_j, so sum(vel)==0!
         if cfg.v3_physics:
@@ -649,7 +657,7 @@ def spheroid_macro_step(
             p_next = p_cur + cfg.dt_mech_min * v_eff
             vp_next = v_eff
         else:
-            v_tot = alive_mech[:, None] * (vel + w_vel)
+            v_tot = vel + alive_mech[:, None] * w_vel
             p_next, vp_next = adams_bashforth_position_step_2d(p_cur, v_tot, vp_cur, dt=cfg.dt_mech_min)
         return (p_next, vp_next), None
 

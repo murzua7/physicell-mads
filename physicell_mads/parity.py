@@ -47,6 +47,7 @@ def verify_cpp_parity(
     *,
     biofvm_tol: float = 1e-11,
     mechanics_tol_um: float = 1e-9,
+    velocity_tol_um_per_min: float = 1e-9,
     pressure_tol: float = 1e-9,
     eps_dist: float = 1e-5,
 ) -> dict[str, Any]:
@@ -193,6 +194,7 @@ def verify_cpp_parity(
     passed = (
         all(v["max_rel"] <= biofvm_tol for v in bio_metrics.values())
         and pos_abs <= mechanics_tol_um
+        and vel_abs <= velocity_tol_um_per_min
         and pr_abs <= pressure_tol
     )
 
@@ -205,6 +207,7 @@ def verify_cpp_parity(
         "tolerances": {
             "biofvm_rel": biofvm_tol,
             "mechanics_pos_um": mechanics_tol_um,
+            "mechanics_vel_um_per_min": velocity_tol_um_per_min,
             "pressure_abs": pressure_tol,
         },
         "passed": passed,

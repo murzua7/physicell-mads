@@ -119,12 +119,12 @@ def simulate_outside_menu_two_species_truth(
         # Hoist both species' bilinear cell-to-grid scatter-adds ONCE outside BioFVM substeps!
         s_o2, st_o2, u_o2 = accumulate_cell_rates_2d(
             (cfg.nx, cfg.ny), st.pos, vols, eff_o2, zeros, sat_o2, upt_o2,
-            dt=cfg.dt_biofvm_min, x_min=cfg.x_min, y_min=cfg.x_min,
+            dt=cfg.dt_biofvm_min, x_min=cfg.x_min, y_min=cfg.y_min,
             dx=cfg.dx_um, voxel_volume=cfg.voxel_volume_um3, bilinear=True, skip_secretion=True,
         )
         s_w, st_w, u_w = accumulate_cell_rates_2d(
             (cfg.nx, cfg.ny), st.pos, vols, eff_live, sec_w, sat_w, zeros,
-            dt=cfg.dt_biofvm_min, x_min=cfg.x_min, y_min=cfg.x_min,
+            dt=cfg.dt_biofvm_min, x_min=cfg.x_min, y_min=cfg.y_min,
             dx=cfg.dx_um, voxel_volume=cfg.voxel_volume_um3, bilinear=True, skip_uptake=True,
         )
 
@@ -141,8 +141,8 @@ def simulate_outside_menu_two_species_truth(
             return (o2_c, w_c), None
 
         (o2_n, w_n), _ = jax.lax.scan(bio_sub, (st.o2_grid, w_grid), None, length=cfg.n_biofvm_substeps)
-        po2 = sample_field_bilinear_2d(o2_n, st.pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
-        w_val = sample_field_bilinear_2d(w_n, st.pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+        po2 = sample_field_bilinear_2d(o2_n, st.pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
+        w_val = sample_field_bilinear_2d(w_n, st.pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
 
         # Outside-menu growth law: proliferation inhibited by BOTH low O2 AND high metabolic waste!
         m_o2 = jnp.clip((po2 - 6.0) / 32.0, 0.0, 1.0)
@@ -194,7 +194,7 @@ def simulate_outside_menu_two_species_truth(
             wv = smooth_virtual_wall_velocity_2d(
                 pc, radii,
                 x_min=cfg.x_min + cfg.dx_um, x_max=cfg.x_max - cfg.dx_um,
-                y_min=cfg.x_min + cfg.dx_um, y_max=cfg.x_max - cfg.dx_um,
+                y_min=cfg.y_min + cfg.dx_um, y_max=cfg.y_max - cfg.dx_um,
             )
             if cfg.v3_physics:
                 v_tot = v + alive_m[:, None] * wv
@@ -206,7 +206,7 @@ def simulate_outside_menu_two_species_truth(
                 pn = pc + cfg.dt_mech_min * v_eff
                 vpn = v_eff
             else:
-                v_tot = alive_m[:, None] * (v + wv)
+                v_tot = v + alive_m[:, None] * wv
                 pn, vpn = adams_bashforth_position_step_2d(pc, v_tot, vpc, dt=cfg.dt_mech_min)
             return (pn, vpn), None
 

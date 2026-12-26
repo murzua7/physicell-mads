@@ -19,6 +19,12 @@ from mads_jax.ontology import Institution, Ontology
 from physicell_mads.constants import CANCER_IMMUNE_2D_DEFAULTS, PHYSICELL_BIOPHYSICS
 
 
+def _ration_fill_ratio(site: str, total: jax.Array, supply: jax.Array, tau: jax.Array) -> jax.Array:
+    """Smooth proportional fill rate min(1, supply / total) with removable-singularity limit 1 at total == 0."""
+    safe_tot = S.guard(f"{site}_tot", total, "zero demand approaches unit fill rate", fill=1e-100)
+    return S.ration(site, jnp.ones_like(total)[:, None], supply / safe_tot, tau)[:, 0]
+
+
 def build_physicell_2d_model(onto: Ontology, *, dt_min: float = 6.0) -> BuiltModel:
     """Build the verified mads-jax 2D PhysiCell Cancer-Immune model against ``onto``."""
     bp = PHYSICELL_BIOPHYSICS
@@ -66,7 +72,6 @@ def build_physicell_2d_model(onto: Ontology, *, dt_min: float = 6.0) -> BuiltMod
     dt = float(dt_min)
     voxel_vol = float(bp.voxel_volume_um3)
     cell_vol = float(bp.cell_volume_total_um3)
-    dx_um = float(bp.dx_um)
 
     # 1. Microenvironment transport: exact zero-sum edge diffusion + decay + boundary bath + gradients
     @m.implements(
@@ -88,37 +93,38 @@ def build_physicell_2d_model(onto: Ontology, *, dt_min: float = 6.0) -> BuiltMod
         o2_diff = edges.at_src(q.voxels.o2_mass) - edges.at_dst(q.voxels.o2_mass)
         chem_diff = edges.at_src(q.voxels.chem_mass) - edges.at_dst(q.voxels.chem_mass)
 
-        # Conservative positive-only outflow rationed against src mass so densities stay >= 0
+        # Natural decay + Dirichlet bath relaxation on outer voxels (reconciled to reservoir).
+        # Reserve post-decay/BC stock before rationing diffusive outflow so o2_mass and chem_mass stay >= 0 for all dt.
+        o2_target_mass = q.institution.o2_boundary_physioxia * voxel_vol
+        o2_surv = jnp.exp(-q.institution.o2_decay_rate * dt)
+        o2_decay = (1.0 - o2_surv) * q.voxels.o2_mass
+        o2_bc_restore = q.voxels.is_dirichlet * (q.voxels.o2_mass - o2_target_mass)
+        o2_net_out = (1.0 - q.voxels.is_dirichlet) * o2_decay + o2_bc_restore
+        o2_post_bc = (1.0 - q.voxels.is_dirichlet) * o2_surv * q.voxels.o2_mass + q.voxels.is_dirichlet * o2_target_mass
+
+        chem_surv = jnp.exp(-q.institution.chemokine_decay_rate * dt)
+        chem_decay = (1.0 - chem_surv) * q.voxels.chem_mass
+        chem_post_decay = chem_surv * q.voxels.chem_mass
+
+        # Conservative positive-only outflow rationed against post-decay/BC stock so densities stay >= 0
         o2_out_raw = p.o2_diffusion_scale * S.relu("o2_diff_pos", o2_diff, p.tau_stock)
         o2_out_tot = edges.flow_out(o2_out_raw)
-        o2_cap = S.ration("o2_diff_cap", o2_out_tot[:, None], 0.5 * q.voxels.o2_mass, p.tau_stock)[:, 0]
-        o2_scale = o2_cap / S.guard("o2_diff_tot", o2_out_tot, "zero outflow needs no scaling")
+        o2_scale = _ration_fill_ratio("o2_diff_cap", o2_out_tot, 0.5 * o2_post_bc, p.tau_stock)
         o2_flux = o2_out_raw * edges.at_src(o2_scale)
 
         chem_out_raw = p.chem_diffusion_scale * S.relu("chem_diff_pos", chem_diff, p.tau_stock)
         chem_out_tot = edges.flow_out(chem_out_raw)
-        chem_cap = S.ration("chem_diff_cap", chem_out_tot[:, None], 0.5 * q.voxels.chem_mass, p.tau_stock)[:, 0]
-        chem_scale = chem_cap / S.guard("chem_diff_tot", chem_out_tot, "zero outflow needs no scaling")
+        chem_scale = _ration_fill_ratio("chem_diff_cap", chem_out_tot, 0.5 * chem_post_decay, p.tau_stock)
         chem_flux = chem_out_raw * edges.at_src(chem_scale)
 
-        # Natural decay + Dirichlet bath relaxation on outer voxels (reconciled to reservoir)
-        o2_target_mass = q.institution.o2_boundary_physioxia * voxel_vol
-        decay_frac_o2 = 1.0 - jnp.exp(-q.institution.o2_decay_rate * dt)
-        o2_decay = decay_frac_o2 * q.voxels.o2_mass
-        o2_bc_restore = q.voxels.is_dirichlet * (q.voxels.o2_mass - o2_target_mass)
-        # Keep non-negative mass after boundary/decay flow
-        o2_net_out = (1.0 - q.voxels.is_dirichlet) * o2_decay + o2_bc_restore
-
-        decay_frac_c = 1.0 - jnp.exp(-q.institution.chemokine_decay_rate * dt)
-        chem_decay = decay_frac_c * q.voxels.chem_mass
-
-        # Spatial chemokine gradient vector along directed neighbor edges
+        # Spatial chemokine gradient along directed neighbor edges (exact 2nd-order interior & 1st-order boundary)
         d_x = edges.at_dst(q.voxels.x_center) - edges.at_src(q.voxels.x_center)
         d_y = edges.at_dst(q.voxels.y_center) - edges.at_src(q.voxels.y_center)
         d_c = (edges.at_dst(q.voxels.chem_mass) - edges.at_src(q.voxels.chem_mass)) / voxel_vol
-        inv_dx2 = 1.0 / (2.0 * dx_um * dx_um)
-        grad_x = edges.flow_out(d_c * d_x * inv_dx2)
-        grad_y = edges.flow_out(d_c * d_y * inv_dx2)
+        dx2_sum = edges.flow_out(d_x * d_x)
+        dy2_sum = edges.flow_out(d_y * d_y)
+        grad_x = edges.flow_out(d_c * d_x) / S.guard("chem_grad_dx2", dx2_sum, "axis-free voxel has zero x-gradient")
+        grad_y = edges.flow_out(d_c * d_y) / S.guard("chem_grad_dy2", dy2_sum, "axis-free voxel has zero y-gradient")
 
         return {
             "o2_diffuse": o2_flux,
@@ -176,8 +182,7 @@ def build_physicell_2d_model(onto: Ontology, *, dt_min: float = 6.0) -> BuiltMod
             * imm_edges.at_dst(q.voxels.o2_mass)
         )
         vox_want = edges.flow_in(edge_want_t) + imm_edges.flow_in(edge_want_i)
-        vox_fill = S.ration("o2_uptake_cap", vox_want[:, None], 0.9 * q.voxels.o2_mass, p.tau_stock)[:, 0]
-        fill_ratio = vox_fill / S.guard("o2_vox_want", vox_want, "zero uptake needs no fill")
+        fill_ratio = _ration_fill_ratio("o2_uptake_cap", vox_want, 0.9 * q.voxels.o2_mass, p.tau_stock)
         o2_uptake_t = edge_want_t * edges.at_dst(fill_ratio)
         o2_uptake_i = edge_want_i * imm_edges.at_dst(fill_ratio)
 
@@ -192,8 +197,7 @@ def build_physicell_2d_model(onto: Ontology, *, dt_min: float = 6.0) -> BuiltMod
             * edges.at_dst(chem_deficit)
         )
         vox_sec_tot = edges.flow_in(chem_sec_raw)
-        vox_sec_cap = S.ration("chem_sat_cap", vox_sec_tot[:, None], chem_deficit, p.tau_stock)[:, 0]
-        sec_ratio = vox_sec_cap / S.guard("chem_sec_tot", vox_sec_tot, "zero secretion")
+        sec_ratio = _ration_fill_ratio("chem_sat_cap", vox_sec_tot, chem_deficit, p.tau_stock)
         chem_sec_flow = chem_sec_raw * edges.at_dst(sec_ratio)
 
         return {
@@ -229,20 +233,20 @@ def build_physicell_2d_model(onto: Ontology, *, dt_min: float = 6.0) -> BuiltMod
         o2_nec = q.institution.o2_necrosis_threshold
 
         # Smooth PhysiCell proliferation & necrosis multipliers (standard_models.cpp:875-900)
+        o2_span = S.guard("o2_span", o2_sat - o2_thresh, "positive span")
         m_prolif = S.clip(
             "o2_prolif_ramp",
-            (po2 - o2_thresh) / S.guard("o2_span", o2_sat - o2_thresh, "positive span"),
+            (po2 - o2_thresh) / o2_span,
             0.0,
             1.0,
-            p.tau_o2,
+            p.tau_o2 / o2_span,
         )
-        m_nec = S.clip("o2_nec_ramp", (o2_nec - po2) / 2.5, 0.0, 1.0, p.tau_o2)
+        m_nec = S.clip("o2_nec_ramp", (o2_nec - po2) / 2.5, 0.0, 1.0, p.tau_o2 / 2.5)
 
         # Mitosis draws strictly from birth_pool so total tumour lineage stays exact Tier 0
         r_div = q.tumour_cells.oncoprotein * p.prolif_rate * m_prolif
         wanted_birth = (1.0 - jnp.exp(-r_div * dt)) * q.tumour_cells.live_prolif
-        mitosis = S.smin("mitosis_pool_cap", wanted_birth, q.tumour_cells.birth_pool, p.tau_stock)
-        mitosis = S.relu("mitosis_nonneg", mitosis, p.tau_stock)
+        mitosis = S.ration("mitosis_pool_cap", wanted_birth[:, None], q.tumour_cells.birth_pool, p.tau_stock)[:, 0]
 
         # Competing hazards out of live_prolif: hypoxic arrest vs background apoptosis
         h_arrest = (1.0 - m_prolif) * (1.0 / 60.0)
@@ -459,12 +463,14 @@ def build_physicell_2d_model(onto: Ontology, *, dt_min: float = 6.0) -> BuiltMod
 
         # Ration per-tumour-cell kill across all attacking immune edges so live stocks stay >= 0
         tot_p = edges.flow_in(want_p)
-        cap_p = S.ration("kill_prolif_cap", tot_p[:, None], q.tumour_cells.live_prolif, p.tau_stock)[:, 0]
-        kill_p = want_p * edges.at_dst(cap_p / S.guard("tot_kill_p", tot_p, "zero kill"))
+        kill_p = want_p * edges.at_dst(
+            _ration_fill_ratio("kill_prolif_cap", tot_p, q.tumour_cells.live_prolif, p.tau_stock)
+        )
 
         tot_q = edges.flow_in(want_q)
-        cap_q = S.ration("kill_quiesc_cap", tot_q[:, None], q.tumour_cells.live_quiescent, p.tau_stock)[:, 0]
-        kill_q = want_q * edges.at_dst(cap_q / S.guard("tot_kill_q", tot_q, "zero kill"))
+        kill_q = want_q * edges.at_dst(
+            _ration_fill_ratio("kill_quiesc_cap", tot_q, q.tumour_cells.live_quiescent, p.tau_stock)
+        )
         return {"immune_kill_prolif": kill_p, "immune_kill_quiescent": kill_q}
 
     # Observations matching Browning (2021) linear radius ratios & Ozik (2019) tumour burden
