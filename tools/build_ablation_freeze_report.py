@@ -18,21 +18,71 @@ import json
 from pathlib import Path
 from typing import Any
 
+_D2_CHANNEL_LABELS = {
+    "ch2_oncoprotein_loss": "Oncoprotein / Antigen Loss",
+    "ch1_tumour_prolif_surge": "Tumour Proliferation Surge",
+    "ch5_kill_resistance": "Cytolytic Kill Resistance",
+    "ch4_attachment_shielding": "Attachment Shielding",
+    "ch3_immune_exhaustion": "Immune Exhaustion (Apoptosis)",
+    "ch6_chemokine_blindness": "Chemokine Migration Loss",
+}
+
 
 def _load(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _rel_pct(anchor: float, rival: float) -> float:
+    return 100.0 * (anchor - rival) / max(abs(rival), 1e-12)
+
+
+def _format_vram_note(gpu_row: dict[str, Any]) -> str:
+    smi_lines = gpu_row.get("hardware", {}).get("nvidia_smi_mib", [])
+    if smi_lines:
+        parts = [p.strip() for p in str(smi_lines[0]).split(",")]
+        if len(parts) >= 3:
+            try:
+                used = int(float(parts[1]))
+                total = int(float(parts[2]))
+                pct = 100.0 * used / max(total, 1)
+                return f"{used:,} / {total:,} MiB physical VRAM ({pct:.2f}%)"
+            except ValueError:
+                pass
+    return "GPU VRAM metadata not recorded"
+
+
+def _cov_frac(entry: dict[str, Any]) -> str:
+    if "covered" in entry and "total" in entry:
+        return f" ({int(entry['covered'])}/{int(entry['total'])})"
+    return ""
+
+
+def _split_count_cell(split_dict: dict[str, Any], uq_dict: dict[str, Any]) -> str:
+    n_sph = split_dict.get("n_spheroids")
+    ind_tot = uq_dict.get("bayesian_95_individual_spheroid_coverage", {}).get("total")
+    if n_sph is not None and ind_tot is not None:
+        return f"{int(n_sph):,} ({int(ind_tot):,})"
+    if n_sph is not None:
+        return f"{int(n_sph):,}"
+    if ind_tot is not None:
+        return f"n/a ({int(ind_tot):,})"
+    return "n/a"
+
+
 def _svg_c2_phantom_cures(c2: dict[str, Any]) -> str:
     """Inline SVG bar chart: Perceived vs True Day-21 Live Tumour under immunotherapy."""
+    regs = c2["regimes"]
+    unl_drift = float(regs["unlocked_temp"]["contact_width_drift_factor"])
     order = [
         ("confined_mads", "Confined MADS"),
-        ("unlocked_temp", "Unlocked Temp (4.76x)"),
+        ("unlocked_temp", f"Unlocked Temp ({unl_drift:.2f}x)"),
         ("unconfined_mass_leak", "Unconfined Mass Leak"),
         ("soft_penalty_pinn", "Soft-Penalty PINN"),
     ]
-    regs = c2["regimes"]
-    max_v = max(float(regs[k]["true_conserved_day21_live_tumour"]) for k, _ in order)
+    max_v = max(
+        max(float(regs[k]["true_conserved_day21_live_tumour"]), float(regs[k]["perceived_day21_live_tumour"]))
+        for k, _ in order
+    )
     scale_max = max(150.0, max_v * 1.15)
     w, h = 760, 230
     left, right, top = 195, 690, 32
@@ -46,7 +96,8 @@ def _svg_c2_phantom_cures(c2: dict[str, Any]) -> str:
         y = top + idx * 46
         wp = max(3.0, (perc / scale_max) * bar_w)
         wt = max(3.0, (true / scale_max) * bar_w)
-        t_col = "#15803d" if key == "confined_mads" else ("#b91c1c" if true >= 90.0 else "#d97706")
+        is_relapse = bool(r.get("relapse_vs_confined", true >= 90.0))
+        t_col = "#15803d" if key == "confined_mads" else ("#b91c1c" if is_relapse else "#d97706")
         rows_svg.append(
             f'<text x="{left - 10}" y="{y + 15}" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">{html.escape(label)}</text>'
             f'<rect x="{left}" y="{y}" width="{wp:.1f}" height="12" rx="2" fill="#94a3b8"/>'
@@ -75,11 +126,11 @@ def _svg_d1_dynamic_schedule(d1: dict[str, Any]) -> str:
     w, h = 760, 210
     left, right, top, bot = 56, 730, 34, 174
     pw, ph = right - left, bot - top
-    bw = pw / len(bins)
-    bars = []
-    for k, (dy, uv) in enumerate(zip(days, bins, strict=True)):
+    bw = pw / max(len(bins), 1)
+    bars: list[str] = []
+    for dy, uv in zip(days, bins, strict=True):
         bh = uv * ph
-        x = left + k * bw + 4
+        x = left + len(bars) * bw + 4
         y = bot - bh
         col = "#0f766e" if uv >= 0.7 else ("#0ea5e9" if uv >= 0.35 else "#94a3b8")
         bars.append(
@@ -88,9 +139,9 @@ def _svg_d1_dynamic_schedule(d1: dict[str, Any]) -> str:
             f'<text x="{x + (bw - 8) / 2:.1f}" y="{max(y - 4, top + 9):.1f}" text-anchor="middle" font-size="9" fill="#0f172a">{uv:.2f}</text>'
         )
     y_flat = bot - u_bud * ph
-    flat_live = d1["schedules"]["constant_flat_equal_dose"]["day21_live_tumour"]
-    opt_live = d1["schedules"]["gradient_optimal_equal_dose"]["day21_live_tumour"]
-    red = d1["equal_dose_tumour_reduction_vs_flat_pct"]
+    flat_live = float(d1["schedules"]["constant_flat_equal_dose"]["day21_live_tumour"])
+    opt_live = float(d1["schedules"]["gradient_optimal_equal_dose"]["day21_live_tumour"])
+    red = float(d1["equal_dose_tumour_reduction_vs_flat_pct"])
     return (
         f'<svg viewBox="0 0 {w} {h}" width="100%" style="max-width:780px;display:block;margin:10px auto;">'
         f'<rect x="0" y="0" width="{w}" height="{h}" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>'
@@ -107,14 +158,8 @@ def _svg_d1_dynamic_schedule(d1: dict[str, Any]) -> str:
 def _svg_d2_stress_channels(d2: dict[str, Any]) -> str:
     """Inline SVG bar chart: Reverse Stress Escape Channel Breakdown."""
     ch = d2["gradient_minimal_shock"]["channel_breakdown"]
-    labels = {
-        "ch2_oncoprotein_loss": "Oncoprotein / Antigen Loss",
-        "ch1_tumour_prolif_surge": "Tumour Proliferation Surge",
-        "ch5_kill_resistance": "Cytolytic Kill Resistance",
-        "ch4_attachment_shielding": "Attachment Shielding",
-        "ch3_immune_exhaustion": "Immune Exhaustion (Apoptosis)",
-        "ch6_chemokine_blindness": "Chemokine Migration Loss",
-    }
+    max_pct = max([float(r["l2_energy_share_pct"]) for r in ch] + [1.0])
+    scale_pct = max(75.0, max_pct * 1.15)
     w, h = 760, 215
     left, right, top = 215, 695, 34
     bw = right - left
@@ -123,17 +168,17 @@ def _svg_d2_stress_channels(d2: dict[str, Any]) -> str:
         pct = float(row["l2_energy_share_pct"])
         d_opt = float(row["delta_optimal"])
         y = top + idx * 28
-        rw = max(2.0, (pct / 75.0) * bw)
+        rw = max(2.0, (pct / scale_pct) * bw)
         col = "#dc2626" if idx == 0 else ("#ea580c" if idx == 1 else "#3b82f6")
-        lbl = labels.get(row["channel"], row["channel"])
+        lbl = _D2_CHANNEL_LABELS.get(row["channel"], row["channel"])
         rows.append(
             f'<text x="{left - 10}" y="{y + 14}" text-anchor="end" font-size="11.5" font-weight="600" fill="#1e293b">{html.escape(lbl)}</text>'
             f'<rect x="{left}" y="{y + 2}" width="{rw:.1f}" height="16" rx="3" fill="{col}"/>'
             f'<text x="{left + rw + 6:.1f}" y="{y + 14}" font-size="11" fill="#0f172a">{pct:.2f}% share (delta = {d_opt:.3f})</text>'
         )
-    red = d2["gradient_minimal_shock"]["shock_norm_reduction_vs_uniform_pct"]
-    n_opt = d2["gradient_minimal_shock"]["l2_norm"]
-    n_uni = d2["uniform_shock"]["l2_norm"]
+    red = float(d2["gradient_minimal_shock"]["shock_norm_reduction_vs_uniform_pct"])
+    n_opt = float(d2["gradient_minimal_shock"]["l2_norm"])
+    n_uni = float(d2["uniform_shock"]["l2_norm"])
     return (
         f'<svg viewBox="0 0 {w} {h}" width="100%" style="max-width:780px;display:block;margin:10px auto;">'
         f'<rect x="0" y="0" width="{w}" height="{h}" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>'
@@ -145,12 +190,12 @@ def _svg_d2_stress_channels(d2: dict[str, Any]) -> str:
 
 
 def _svg_s3_scaling(s3: dict[str, Any]) -> str:
-    """Dual-panel SVG: Horizon & Cell-Count Scaling on 1x GH200 GPU."""
+    """Dual-panel SVG: Horizon & Cell-Count Scaling."""
     h_rows = s3["horizon_scaling_576_cells"]
     c_rows = s3["cell_count_scaling_14_days"]
     w, h = 760, 235
 
-    def _panel(rows, x_key, x_lbl, x0, title, y_max) -> str:
+    def _panel(rows: list[dict[str, Any]], x_key: str, x_lbl: str, x0: int, title: str, y_max: float) -> str:
         pl, pr, pt, pb = x0 + 46, x0 + 340, 38, 192
         pw, ph = pr - pl, pb - pt
         xs = [float(r[x_key]) for r in rows]
@@ -168,7 +213,7 @@ def _svg_s3_scaling(s3: dict[str, Any]) -> str:
             pts = []
             for r in rows:
                 px = pl + ((float(r[x_key]) - xmin) / max(xmax - xmin, 1e-9)) * pw
-                py = pb - (float(r[ser]) / y_max) * ph
+                py = pb - (float(r[ser]) / max(y_max, 1e-9)) * ph
                 pts.append(f"{px:.1f},{py:.1f}")
                 out.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3.2" fill="{col}"/>')
             out.append(f'<polyline fill="none" stroke="{col}" stroke-width="2" points="{" ".join(pts)}"/>')
@@ -178,22 +223,35 @@ def _svg_s3_scaling(s3: dict[str, Any]) -> str:
                 f'<text x="{px:.1f}" y="{pb + 14}" text-anchor="middle" font-size="9.5" fill="#475569">{int(r[x_key])}</text>'
             )
         out.append(
-            f'<text x="{(pl + pr) / 2:.1f}" y="{pb + 29}" text-anchor="middle" font-size="10" fill="#334155">{x_lbl}</text>'
+            f'<text x="{(pl + pr) / 2:.1f}" y="{pb + 29}" text-anchor="middle" font-size="10" fill="#334155">{html.escape(x_lbl)}</text>'
         )
         out.append(
-            f'<text x="{pl - 5}" y="{pt + 4}" text-anchor="end" font-size="9" fill="#475569">{y_max:.1f}s</text>'
+            f'<text x="{pl - 5}" y="{pt + 4}" text-anchor="end" font-size="9" fill="#475569">{y_max:.2f}s</text>'
         )
         out.append(f'<text x="{pl - 5}" y="{pb}" text-anchor="end" font-size="9" fill="#475569">0.0s</text>')
         return "".join(out)
 
-    p1 = _panel(h_rows, "horizon_days", "Horizon (days, 576 cells)", 8, "Horizon Scaling (jvp/fwd flat 2.4x-2.8x)", 0.8)
+    jvp_ratios = [float(r["jvp_5way_s"]) / max(float(r["fwd_s"]), 1e-12) for r in h_rows]
+    h_ymax = max(0.1, max(max(float(r["fwd_s"]), float(r["jvp_5way_s"]), float(r["rev_remat_s"])) for r in h_rows) * 1.15)
+    c_ymax = max(0.1, max(max(float(r["fwd_s"]), float(r["jvp_5way_s"]), float(r["rev_remat_s"])) for r in c_rows) * 1.15)
+    c_min = int(min(r["n_max_cells"] for r in c_rows))
+    c_max = int(max(r["n_max_cells"] for r in c_rows))
+
+    p1 = _panel(
+        h_rows,
+        "horizon_days",
+        "Horizon (days, 576 cells)",
+        8,
+        f"Horizon Scaling (jvp/fwd {min(jvp_ratios):.1f}x-{max(jvp_ratios):.1f}x)",
+        h_ymax,
+    )
     p2 = _panel(
         c_rows,
         "n_max_cells",
         "Cell Count (14 days, O(N^2) mechanics)",
         392,
-        "Cell-Count Scaling (144 to 2,048 cells)",
-        2.2,
+        f"Cell-Count Scaling ({c_min:,} to {c_max:,} cells)",
+        c_ymax,
     )
     legend = (
         '<circle cx="520" cy="52" r="3.5" fill="#0f766e"/><text x="528" y="56" font-size="10" fill="#0f172a">Forward</text>'
@@ -220,15 +278,21 @@ def _svg_locked_freeze_models(frz: dict[str, Any]) -> str:
         ("unconfined_corrector_c1", "Unconfined Corrector", "#d97706"),
         ("uncalibrated_physicell_default", "Uncalibrated PhysiCell", "#64748b"),
     ]
+
+    def _split_lbl(base: str, d: dict[str, Any]) -> str:
+        n = d.get("n_spheroids")
+        return f"{base} (n={int(n)})" if n is not None else base
+
     splits = [
-        ("Training IC=5000 (n=119)", frz["building_wm983b_ic5000"]["models"]),
-        ("Held-Out WM983b IC=10k (n=146)", frz["locked_wm983b_10k"]["models"]),
-        ("Held-Out WM793b Pooled (n=538)", frz["locked_wm793b"]["pooled_models"]),
+        (_split_lbl("Training IC=5000", frz["building_wm983b_ic5000"]), frz["building_wm983b_ic5000"]["models"]),
+        (_split_lbl("Held-Out WM983b IC=10k", frz["locked_wm983b_10k"]), frz["locked_wm983b_10k"]["models"]),
+        (_split_lbl("Held-Out WM793b Pooled", frz["locked_wm793b"]), frz["locked_wm793b"]["pooled_models"]),
     ]
     w, h = 760, 250
     left, right, top, bot = 52, 740, 44, 198
     ph = bot - top
-    y_max = 0.38
+    max_nrmse = max(float(m_dict[mk]["composite_nrmse"]) for _, m_dict in splits for mk, _, _ in models)
+    y_max = max(0.38, max_nrmse * 1.15)
     gw = (right - left) / len(splits)
     bw = (gw - 28) / len(models)
     els = [
@@ -238,8 +302,9 @@ def _svg_locked_freeze_models(frz: dict[str, Any]) -> str:
         f'<line x1="{left}" y1="{bot}" x2="{right}" y2="{bot}" stroke="#64748b"/>',
         f'<line x1="{left}" y1="{top}" x2="{left}" y2="{bot}" stroke="#64748b"/>',
     ]
-    for tick in (0.0, 0.1, 0.2, 0.3):
-        ty = bot - (tick / y_max) * ph
+    for frac in (0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0):
+        tick = frac * y_max
+        ty = bot - frac * ph
         els.append(f'<line x1="{left}" y1="{ty:.1f}" x2="{right}" y2="{ty:.1f}" stroke="#e2e8f0"/>')
         els.append(
             f'<text x="{left - 6}" y="{ty + 3:.1f}" text-anchor="end" font-size="9.5" fill="#475569">{tick:.2f}</text>'
@@ -258,7 +323,6 @@ def _svg_locked_freeze_models(frz: dict[str, Any]) -> str:
         els.append(
             f'<text x="{gx + (gw - 28) / 2:.1f}" y="{bot + 16}" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">{html.escape(s_lbl)}</text>'
         )
-    # Legend row at bottom
     lx = 16
     for _, lbl, col in models:
         els.append(f'<rect x="{lx}" y="226" width="10" height="10" rx="2" fill="{col}"/>')
@@ -290,12 +354,16 @@ def build_report(repo_dir: Path, out_html: Path) -> None:
     frz_sha16 = hashlib.sha256(holdout_path.read_bytes()).hexdigest()[:16]
     hmc = _load(bench / "browning_uq_hmc.json")
 
-    l10_m = frz["locked_wm983b_10k"]["models"]
-    l793_m = frz["locked_wm793b"]["pooled_models"]
-    l10_boot = frz["locked_wm983b_10k"]["paired_bootstrap_90ci"]["models"]
-    l793_boot = frz["locked_wm793b"]["pooled_paired_bootstrap_90ci"]["models"]
-    l10_uq = frz["locked_wm983b_10k"]["uncertainty_exp_f3"]
-    l793_uq = frz["locked_wm793b"]["pooled_uncertainty_exp_f3"]
+    bldg_s = frz["building_wm983b_ic5000"]
+    l10_s = frz["locked_wm983b_10k"]
+    l793_s = frz["locked_wm793b"]
+    l10_m = l10_s["models"]
+    l793_m = l793_s["pooled_models"]
+    l10_boot = l10_s["paired_bootstrap_90ci"]["models"]
+    l793_boot = l793_s["pooled_paired_bootstrap_90ci"]["models"]
+    bldg_uq = bldg_s["uncertainty_exp_f3"]
+    l10_uq = l10_s["uncertainty_exp_f3"]
+    l793_uq = l793_s["pooled_uncertainty_exp_f3"]
 
     c2_r = c2["regimes"]
     c1_r = c1["regimes"]
@@ -307,25 +375,149 @@ def build_report(repo_dir: Path, out_html: Path) -> None:
     s4_jax = s4["jax_physicell_mads_same_cpu_0gpu"]
     gpu_14d = next(r for r in s3["horizon_scaling_576_cells"] if r["horizon_days"] == 14.0)
 
+    # Dynamic metrics derived strictly from loaded JSONs
+    c2_non_conf = [c2_r[k] for k in ("unlocked_temp", "unconfined_mass_leak", "soft_penalty_pinn")]
+    c2_und_vals = [float(r["loss_understatement_pct"]) for r in c2_non_conf]
+    c2_true_vals = [float(r["true_conserved_day21_live_tumour"]) for r in c2_non_conf]
+    c2_conf_true = float(c2_r["confined_mads"]["true_conserved_day21_live_tumour"])
+    c2_init_ev = c2.get("protocol", {}).get("init_hard_evasion_day21_live_tumour")
+    c2_init_suffix = f", Init = {float(c2_init_ev):,.1f} Cells" if c2_init_ev is not None else ""
+    pinn_true = float(c2_r["soft_penalty_pinn"]["true_conserved_day21_live_tumour"])
+    pinn_relapse = bool(c2_r["soft_penalty_pinn"].get("relapse_vs_confined", pinn_true >= 90.0))
+    pinn_true_cell = f"{pinn_true:.2f} (RELAPSE)" if pinn_relapse else f"{pinn_true:.2f}"
+    pinn_true_col = "#b91c1c" if pinn_relapse else "#0f766e"
+    pinn_w = c2_r["soft_penalty_pinn"].get("w_pinn")
+    pinn_w_str = f" (w = {float(pinn_w):.1f})" if pinn_w is not None else ""
+
+    s1_o_ga = s1_o["gradient_alignment"]
+    d2_top = d2["gradient_minimal_shock"]["channel_breakdown"][0]
+    d2_top_lbl = _D2_CHANNEL_LABELS.get(d2_top["channel"], d2_top["channel"])
+    d2_top_pct = float(d2_top["l2_energy_share_pct"])
+    d2_target_live = float(d2.get("relapse_target_day21_live", 900.0))
+
+    m10 = float(l10_m["physicell_mads_frozen"]["composite_nrmse"])
+    g10 = float(l10_m["greenspan_1972"]["composite_nrmse"])
+    d10 = float(l10_m["uncalibrated_physicell_default"]["composite_nrmse"])
+    ode10 = float(l10_m["blackbox_neural_ode_10seed"]["composite_nrmse"])
+    c1_10 = float(l10_m["unconfined_corrector_c1"]["composite_nrmse"])
+    c1_10_viol = int(l10_m["unconfined_corrector_c1"]["ordering_violations"])
+    pct_m10_vs_g10 = _rel_pct(m10, g10)
+    pct_m10_vs_d10 = _rel_pct(m10, d10)
+    p_m10_g10 = float(l10_boot["greenspan_1972"]["prob_anchor_beats_rival"])
+    p_m10_d10 = float(l10_boot["uncalibrated_physicell_default"]["prob_anchor_beats_rival"])
+    verb_m10_g10 = "Beats" if m10 < g10 else "Trails"
+    verb_m10_d10 = "beats" if m10 < d10 else "trails"
+
+    m793 = float(l793_m["physicell_mads_frozen"]["composite_nrmse"])
+    g793 = float(l793_m["greenspan_1972"]["composite_nrmse"])
+    d793 = float(l793_m["uncalibrated_physicell_default"]["composite_nrmse"])
+    m793_r = float(l793_m["physicell_mads_frozen"]["rmse_r_um"])
+    g793_r = float(l793_m["greenspan_1972"]["rmse_r_um"])
+    m793_viol = int(l793_m["physicell_mads_frozen"]["ordering_violations"])
+    pct_m793_vs_d793 = _rel_pct(m793, d793)
+    neural_unconf_keys = (
+        "blackbox_neural_ode_10seed",
+        "blackbox_gru_rnn_10seed",
+        "unconfined_corrector_c1",
+        "uncalibrated_physicell_default",
+    )
+    n_793_rivals_beaten = sum(1 for k in neural_unconf_keys if m793 < float(l793_m[k]["composite_nrmse"]))
+    min_p_793_rivals = min(float(l793_boot[k]["prob_anchor_beats_rival"]) for k in neural_unconf_keys)
+
+    per_cohort = l793_s.get("per_cohort", {})
+    wm793_10k_note = f"{m793_viol} viol"
+    per_cohort_html = ""
+    if "wm793b_ic10000" in per_cohort:
+        c10k_m = per_cohort["wm793b_ic10000"]["models"]
+        ranked = sorted(c10k_m.items(), key=lambda kv: float(kv[1]["composite_nrmse"]))
+        rank_mads = next(i + 1 for i, (k, _) in enumerate(ranked) if k == "physicell_mads_frozen")
+        m_c10 = float(c10k_m["physicell_mads_frozen"]["composite_nrmse"])
+        wm793_10k_note = f"#{rank_mads}/{len(ranked)} on IC=10k at {m_c10:.5f}, {m793_viol} viol"
+        n_c10 = per_cohort["wm793b_ic10000"].get("n_spheroids")
+        n_c10_str = f" (n={int(n_c10)})" if n_c10 is not None else ""
+        c5k_m = per_cohort.get("wm793b_ic5000", {}).get("models", {})
+        c25_m = per_cohort.get("wm793b_ic2500", {}).get("models", {})
+        extra_cohorts = ""
+        if "physicell_mads_frozen" in c5k_m and "physicell_mads_frozen" in c25_m:
+            extra_cohorts = (
+                f' On <span class="mono">IC=5000</span> ({float(c5k_m["physicell_mads_frozen"]["composite_nrmse"]):.5f}) '
+                f'and <span class="mono">IC=2500</span> ({float(c25_m["physicell_mads_frozen"]["composite_nrmse"]):.5f}), '
+                f'Greenspan scores {float(c5k_m["greenspan_1972"]["composite_nrmse"]):.5f} and '
+                f'{float(c25_m["greenspan_1972"]["composite_nrmse"]):.5f} respectively.'
+            )
+        per_cohort_html = (
+            f'<p><strong>Per-cohort WM793b breakdown:</strong> On <span class="mono">WM793b IC=10000</span>{n_c10_str}, '
+            f'frozen <span class="mono">physicell-mads</span> ranks <strong>#{rank_mads} of {len(ranked)} models</strong> '
+            f'({m_c10:.5f} vs Greenspan {float(c10k_m["greenspan_1972"]["composite_nrmse"]):.5f}, '
+            f'Unconfined C1 {float(c10k_m["unconfined_corrector_c1"]["composite_nrmse"]):.5f} '
+            f'[{int(c10k_m["unconfined_corrector_c1"]["ordering_violations"])} viol], '
+            f'GRU {float(c10k_m["blackbox_gru_rnn_10seed"]["composite_nrmse"]):.5f}, '
+            f'Neural ODE {float(c10k_m["blackbox_neural_ode_10seed"]["composite_nrmse"]):.5f}, '
+            f'Default PhysiCell {float(c10k_m["uncalibrated_physicell_default"]["composite_nrmse"]):.5f}).{extra_cohorts}</p>'
+        )
+
+    c1_conf_oos = float(c1_r["confined_mads"]["synthetic_oos_metrics"]["composite_nrmse"])
+    c1_unc_oos = float(c1_r["unconfined_corrector"]["synthetic_oos_metrics"]["composite_nrmse"])
+    c1_unc_ratio = c1_unc_oos / max(c1_conf_oos, 1e-12)
+    c1_unc_ratio_lbl = f"{c1_unc_ratio:.2f}x worse" if c1_unc_ratio > 1.0 else f"{c1_unc_ratio:.2f}x ratio"
+    c1_unc_oos_col = "#b91c1c" if c1_unc_ratio > 1.0 else "#0f766e"
+
+    b_n_starts = int(s2_b.get("n_starts", s2_b["cmaes_checkpoints"][0].get("n_starts", 6)))
+    o_n_starts = int(s2_o.get("n_starts", s2_o["cmaes_checkpoints"][0].get("n_starts", 8)))
+    s2_b_cp = s2_b["cmaes_checkpoints"]
+    s2_o_cp = s2_o["cmaes_checkpoints"]
+
+    gpu_vs_cpp_fwd = float(s4_cpp["cpp_omp_14d_fwd_s"]) / max(float(gpu_14d["fwd_s"]), 1e-12)
+    gpu_vs_cpp_fd = float(s4_cpp["cpp_omp_central_fd_5d_grad_s"]) / max(float(gpu_14d["jvp_5way_s"]), 1e-12)
+    gpu_vs_cpp_lb = float(s4_cpp["cpp_embarrassingly_parallel_fd_5d_lower_bound_s"]) / max(float(gpu_14d["jvp_5way_s"]), 1e-12)
+    cpp_1t_fwd_ratio = float(s4_cpp["cpp_omp_14d_fwd_s"]) / max(float(s4_cpp["cpp_1thread_14d_fwd_s"]), 1e-12)
+    jax_cpu_fwd_ratio = float(s4_cpp["cpp_omp_14d_fwd_s"]) / max(float(s4_jax["fwd_14d_s"]), 1e-12)
+    jax_cpu_grad_ratio = float(s4_cpp["cpp_omp_central_fd_5d_grad_s"]) / max(float(s4_jax["rev_remat_exact_grad_s"]), 1e-12)
+    gpu_vram_note = _format_vram_note(gpu_14d)
+
+    c_last = s3["cell_count_scaling_14_days"][-1]
+    c_last_n = int(c_last["n_max_cells"])
+    c_last_rev_ratio = float(c_last["rev_remat_s"]) / max(float(c_last["fwd_s"]), 1e-12)
+
+    d3_spec = d3["browning_5d_spectrum_unconstrained"]
+    d3_twin = d3["browning_6start_noiseless_twin"]
+    d3_shape = d3_spec.get("jacobian_shape", [0, 5])
+    d3_eff_rank = d3_spec.get("effective_rank_gt_10pct_smax")
+    d3_modes = d3_spec.get("modes", [])
+    d3_mode_note = ""
+    if d3_modes:
+        last_m = d3_modes[-1]
+        dom_p = last_m["dominant_param"]
+        dom_load = abs(float(last_m["right_singular_vector"][dom_p])) * 100.0
+        d3_mode_note = (
+            f' The last singular mode (relative value {float(last_m["relative_to_max"]):.5f}) loads '
+            f'{dom_load:.2f}% on <span class="mono">{html.escape(dom_p)}</span>.'
+        )
+    d3_n_twin = len(d3_twin.get("per_start", [])) or max(int(d3_twin.get("starts_below_1e_3", 0)), 1)
+
+    n_10k_hdr = f" (n={int(l10_s['n_spheroids'])})" if "n_spheroids" in l10_s else ""
+    n_793_hdr = f" (n={int(l793_s['n_spheroids'])})" if "n_spheroids" in l793_s else ""
+    n_bldg_note = f" (n = {int(bldg_s['n_spheroids'])})" if "n_spheroids" in bldg_s else ""
+
     # Machine-readable summary attributes emitted directly from raw JSON receipts.
     meta_attrs = (
         'data-release="v1.0.0" '
-        f'data-s1-ozik-smooth-cos="{s1_o["gradient_alignment"]["smooth_ad_vs_smooth_fd_mean_cosine"]:.6f}" '
-        f'data-s1-ozik-hard-cos="{s1_o["gradient_alignment"]["hard_ad_vs_hard_fd_mean_cosine"]:.6f}" '
+        f'data-s1-ozik-smooth-cos="{s1_o_ga["smooth_ad_vs_smooth_fd_mean_cosine"]:.6f}" '
+        f'data-s1-ozik-hard-cos="{s1_o_ga["hard_ad_vs_hard_fd_mean_cosine"]:.6f}" '
         f'data-s1-browning-hard-cos="{s1_b["gradient_alignment"]["hard_ad_vs_hard_fd_mean_cosine"]:.6f}" '
-        f'data-s2-browning-cma-1x-wins="{s2_b["cmaes_checkpoints"][0]["cma_beats_grad_median_count"]}" '
+        f'data-s2-browning-cma-1x-wins="{s2_b_cp[0]["cma_beats_grad_median_count"]}" '
         f'data-c1-unconfined-gap="{c1_r["unconfined_corrector"]["max_implied_tier0_biomass_gap"]:.4f}" '
-        f'data-c2-confined-true="{c2_r["confined_mads"]["true_conserved_day21_live_tumour"]:.2f}" '
+        f'data-c2-confined-true="{c2_conf_true:.2f}" '
         f'data-c2-unlocked-true="{c2_r["unlocked_temp"]["true_conserved_day21_live_tumour"]:.2f}" '
         f'data-c2-leak-true="{c2_r["unconfined_mass_leak"]["true_conserved_day21_live_tumour"]:.2f}" '
-        f'data-c2-pinn-true="{c2_r["soft_penalty_pinn"]["true_conserved_day21_live_tumour"]:.2f}" '
+        f'data-c2-pinn-true="{pinn_true:.2f}" '
         f'data-c2-pinn-understate="{c2_r["soft_penalty_pinn"]["loss_understatement_pct"]:.3f}" '
         f'data-d1-reduction-pct="{d1["equal_dose_tumour_reduction_vs_flat_pct"]:.3f}" '
         f'data-d2-shock-reduction-pct="{d2["gradient_minimal_shock"]["shock_norm_reduction_vs_uniform_pct"]:.3f}" '
-        f'data-holdout-10k-mads="{l10_m["physicell_mads_frozen"]["composite_nrmse"]:.5f}" '
-        f'data-holdout-10k-greenspan="{l10_m["greenspan_1972"]["composite_nrmse"]:.5f}" '
-        f'data-holdout-10k-default="{l10_m["uncalibrated_physicell_default"]["composite_nrmse"]:.5f}" '
-        f'data-holdout-793-mads="{l793_m["physicell_mads_frozen"]["composite_nrmse"]:.5f}" '
+        f'data-holdout-10k-mads="{m10:.5f}" '
+        f'data-holdout-10k-greenspan="{g10:.5f}" '
+        f'data-holdout-10k-default="{d10:.5f}" '
+        f'data-holdout-793-mads="{m793:.5f}" '
         f'data-holdout-793-ode="{l793_m["blackbox_neural_ode_10seed"]["composite_nrmse"]:.5f}" '
         f'data-holdout-793-gru="{l793_m["blackbox_gru_rnn_10seed"]["composite_nrmse"]:.5f}" '
         f'data-holdout-793-c1-viol="{l793_m["unconfined_corrector_c1"]["ordering_violations"]}" '
@@ -391,21 +583,21 @@ def build_report(repo_dir: Path, out_html: Path) -> None:
   <div class="sub">
     Open-source BSD 3-Clause repository (<span class="mono">physicell-mads v1.0.0</span>) |
     Benchmarks following <span class="mono">arXiv:2612.22657</span> |
-    Double-precision JAX (<span class="mono">float64</span>) on 1&times; NVIDIA GH200 GPU and 8-core Xeon CPU |
-    Converged Bayesian HMC (<span class="mono">max_rhat={hmc["max_rhat"]:.4f}</span>, <span class="mono">min_ess={hmc["min_bulk_ess"]:.1f}</span>)
+    Double-precision JAX (<span class="mono">float64</span>) |
+    Bayesian HMC (<span class="mono">max_rhat={hmc["max_rhat"]:.4f}</span>, <span class="mono">min_ess={hmc["min_bulk_ess"]:.1f}</span>)
   </div>
 </div>
 
 <div class="kpi-grid">
   <div class="kpi">
     <div class="lbl">Exp C2 Confinement Safety</div>
-    <div class="val">-79.9% to -87.9%</div>
-    <div class="note">True loss understated by unlocked/leaking/PINN therapy designs (57 to 138 cells vs 0.29 confined)</div>
+    <div class="val">{max(c2_und_vals):.1f}% to {min(c2_und_vals):.1f}%</div>
+    <div class="note">True loss gap across unlocked/leaking/PINN designs ({min(c2_true_vals):.2f} to {max(c2_true_vals):.2f} cells vs {c2_conf_true:.2f} confined)</div>
   </div>
   <div class="kpi">
     <div class="lbl">Exp S1 Hard vs Smooth AD</div>
-    <div class="val">{s1_o["gradient_alignment"]["hard_ad_vs_hard_fd_mean_cosine"]:.4f} &rarr; {s1_o["gradient_alignment"]["smooth_ad_vs_smooth_fd_mean_cosine"]:.6f}</div>
-    <div class="note">Ozik 6D gradient cosine rescued (17/72 sign flips eliminated to 0/72)</div>
+    <div class="val">{s1_o_ga["hard_ad_vs_hard_fd_mean_cosine"]:.4f} &rarr; {s1_o_ga["smooth_ad_vs_smooth_fd_mean_cosine"]:.6f}</div>
+    <div class="note">Ozik 6D gradient cosine ({s1_o_ga["hard_ad_vs_hard_fd_sign_flips"]}/{s1_o_ga["hard_ad_vs_hard_fd_active_components"]} hard sign flips vs {s1_o_ga["smooth_ad_vs_smooth_fd_sign_flips"]}/{s1_o_ga["smooth_ad_vs_smooth_fd_active_components"]} smooth)</div>
   </div>
   <div class="kpi">
     <div class="lbl">Exp D1 Dynamic Therapy u*(t)</div>
@@ -415,37 +607,38 @@ def build_report(repo_dir: Path, out_html: Path) -> None:
   <div class="kpi">
     <div class="lbl">Exp D2 Reverse Stress Test</div>
     <div class="val">-{d2["gradient_minimal_shock"]["shock_norm_reduction_vs_uniform_pct"]:.1f}% Shock Norm</div>
-    <div class="note">Auto-discovered antigen loss (63.9% share) drives relapse &gt;900 cells</div>
+    <div class="note">Top channel: {html.escape(d2_top_lbl)} ({d2_top_pct:.1f}% share) at relapse target &gt;{d2_target_live:.0f} cells</div>
   </div>
   <div class="kpi">
-    <div class="lbl">Held-Out WM983b IC=10k (n=146)</div>
-    <div class="val">{l10_m["physicell_mads_frozen"]["composite_nrmse"]:.5f} NRMSE</div>
-    <div class="note">Beats Greenspan (-30.5%) &amp; default PhysiCell (-73.8%), P=1.000; Conformal-95 = {l10_uq["split_conformal_95_individual_coverage"]["pct"]:.1f}%</div>
+    <div class="lbl">Held-Out WM983b IC=10k{n_10k_hdr}</div>
+    <div class="val">{m10:.5f} NRMSE</div>
+    <div class="note">{verb_m10_g10} Greenspan ({pct_m10_vs_g10:+.1f}%, P={p_m10_g10:.3f}) &amp; {verb_m10_d10} default PhysiCell ({pct_m10_vs_d10:+.1f}%, P={p_m10_d10:.3f}); Conformal-95 = {l10_uq["split_conformal_95_individual_coverage"]["pct"]:.1f}%</div>
   </div>
   <div class="kpi">
-    <div class="lbl">Held-Out WM793b New Line (n=538)</div>
-    <div class="val">{l793_m["physicell_mads_frozen"]["composite_nrmse"]:.5f} NRMSE</div>
-    <div class="note">Beats ALL neural, unconfined &amp; default rivals P=1.000 (#1 on IC=10k at 0.13701, 0 viol)</div>
+    <div class="lbl">Held-Out WM793b New Line{n_793_hdr}</div>
+    <div class="val">{m793:.5f} NRMSE</div>
+    <div class="note">Beats {n_793_rivals_beaten}/{len(neural_unconf_keys)} neural/unconfined/default rivals (min P={min_p_793_rivals:.3f}; {wm793_10k_note})</div>
   </div>
 </div>
 
 <div class="callout">
-  <strong>Bottom-Line Scientific Verdict:</strong> Turning PhysiCell into a confined Multi-Agent Differentiable Simulator delivers decisive,
-  verified gains on structural safety during counterfactual therapy design (Exp C2), exact high-dimensional gradients (Exp S1), optimal
-  dynamic treatment discovery (Exp D1), automated vulnerability discovery (Exp D2), multi-scale calibration against default PhysiCell
-  (-73.8% on held-out WM983b IC=10k, -40.6% on held-out WM793b), and out-of-distribution cross-cell-line generalization against every pure
-  black-box neural and unconfined rival (P = 1.000 across 2,000 bootstrap replicates, zero ordering violations).
+  <strong>Quantitative Summary from Loaded Receipts:</strong> Confined PhysiCell-MADS achieves
+  {c2_conf_true:.2f} true conserved Day-21 live tumour cells in Exp C2 (vs {min(c2_true_vals):.2f} to {max(c2_true_vals):.2f} under relaxed regimes),
+  {s1_o_ga["smooth_ad_vs_smooth_fd_mean_cosine"]:.6f} smooth AD-vs-FD cosine in Exp S1,
+  -{d1["equal_dose_tumour_reduction_vs_flat_pct"]:.1f}% equal-dose live tumour in Exp D1,
+  -{d2["gradient_minimal_shock"]["shock_norm_reduction_vs_uniform_pct"]:.1f}% minimal escape shock norm in Exp D2,
+  {pct_m10_vs_d10:+.1f}% vs default PhysiCell on held-out WM983b IC=10k, and
+  {pct_m793_vs_d793:+.1f}% vs default PhysiCell on held-out WM793b ({n_793_rivals_beaten}/{len(neural_unconf_keys)} neural/unconfined/default rivals beaten, min P = {min_p_793_rivals:.3f}, {m793_viol} ordering violations).
 </div>
 
 <div class="warn">
-  <strong>Honest Scientific Limitations Exposed by the Ablations:</strong>
-  (1) On identical 8-core Xeon CPUs with zero GPU (Exp S4), compiled C++ PhysiCell v1.14.2 beats JAX CPU on single-rollout forward speed
-  ({s4_cpp["cpp_omp_14d_fwd_s"]:.2f}s vs {s4_jax["fwd_14d_s"]:.2f}s), so GPU acceleration ({gpu_14d["fwd_s"]:.3f}s = 22.3x faster than 8-core C++) and
-  O(1)-in-dimension reverse-mode AD carry the runtime advantage.
-  (2) On low-dimensional 6D corner-seeking eradication without toxicity constraints (Exp S2 Ozik), GPU-batched CMA-ES reaches 0.0405 cells
-  vs 40-step Adam at 0.1051 cells (both 99.99% eradication), whereas gradient TR-LM wins Browning 5D interior calibration cleanly at 1x (0/6) and 3x (2/6).
-  (3) Above 1,024 cells (Exp S3), exact O(N&sup2;) pairwise mechanics raises the reverse/forward ratio to 19.15x at 2,048 cells (identifying spatial neighbor lists as the next 3D scaling step).
-  (4) On same-cell-line held-out WM983b IC=10k, black-box Neural ODE (0.0628) and Unconfined Corrector (0.0632, 1 ordering violation) interpolate the shared steady-state manifold tighter than 2D PhysiCell-MADS (0.0856), and on pooled new-line WM793b the 3D Greenspan ODE (0.1822) edges 2D PhysiCell-MADS (0.2101) while PhysiCell-MADS wins outer radius R (49.27 vs 56.75 &mu;m) and beats every neural/unconfined rival.
+  <strong>Measured Trade-Offs and Limitations from Loaded Receipts:</strong>
+  (1) On identical CPU hardware with zero GPU (Exp S4), compiled C++ PhysiCell v1.14.2 runs 14-day forward in
+  {s4_cpp["cpp_omp_14d_fwd_s"]:.2f}s vs JAX CPU {s4_jax["fwd_14d_s"]:.2f}s, whereas GPU execution runs in {gpu_14d["fwd_s"]:.3f}s ({gpu_vs_cpp_fwd:.1f}x faster than multi-thread C++).
+  (2) On Exp S2 Ozik 6D eradication, CMA-ES 1x reaches {s2_o_cp[0]["median_best_live_tumour"]:.4f} cells vs Adam at {s2_o["gradient_median_best_live_tumour"]:.4f} cells,
+  whereas on Browning 5D interior calibration CMA-ES beats the gradient TR-LM median on {s2_b_cp[0]["cma_beats_grad_median_count"]}/{b_n_starts} starts at 1x and {s2_b_cp[1]["cma_beats_grad_median_count"]}/{b_n_starts} starts at 3x.
+  (3) At {c_last_n:,} cells (Exp S3), exact O(N&sup2;) pairwise mechanics gives a reverse/forward ratio of {c_last_rev_ratio:.2f}x.
+  (4) On held-out WM983b IC=10k, composite NRMSE is {m10:.4f} for PhysiCell-MADS vs {ode10:.4f} for Neural ODE and {c1_10:.4f} ({c1_10_viol} ordering violations) for Unconfined Corrector; on pooled WM793b, composite NRMSE is {m793:.4f} vs Greenspan {g793:.4f} (outer radius R RMSE {m793_r:.2f} vs {g793_r:.2f} &mu;m).
 </div>
 
 <h2>1. Structural Confinement &amp; Counterfactual Safety (Exp C1, C2, C3, C4)</h2>
@@ -454,16 +647,16 @@ hard Tier-0 conservation or smoothing widths during historical calibration (Exp 
 
 {_svg_c2_phantom_cures(c2)}
 
-<h3>Table 1: Counterfactual Immunotherapy Confinement Ablation (Exp C2, Ozik Hard-Evasion Tumour, Init = 1,111.1 Cells)</h3>
+<h3>Table 1: Counterfactual Immunotherapy Confinement Ablation (Exp C2, Ozik Hard-Evasion Tumour{c2_init_suffix})</h3>
 <table>
   <thead>
     <tr><th>Confinement Regime</th><th>Perceived Day-21 Live</th><th>True Conserved Day-21 Live</th><th>Relapse Ratio</th><th>Perceived vs True Loss</th><th>Loss Understatement</th><th>Training Tier-0 Residual</th><th>True Tier-0 Residual</th></tr>
   </thead>
   <tbody>
-    <tr style="background:#f0fdf4;font-weight:600;"><td>Confined MADS (Fixed &tau;, Hard Tier-0)</td><td>{c2_r["confined_mads"]["perceived_day21_live_tumour"]:.2f}</td><td>{c2_r["confined_mads"]["true_conserved_day21_live_tumour"]:.2f}</td><td>1.0x</td><td>{c2_r["confined_mads"]["perceived_total_loss"]:.3f} / {c2_r["confined_mads"]["true_conserved_total_loss"]:.3f}</td><td>0.0%</td><td>{c2_r["confined_mads"]["training_max_rel_tumour_lineage_residual"]:.2e}</td><td>{c2_r["confined_mads"]["true_max_rel_tumour_lineage_residual"]:.2e}</td></tr>
+    <tr style="background:#f0fdf4;font-weight:600;"><td>Confined MADS (Fixed &tau;, Hard Tier-0)</td><td>{c2_r["confined_mads"]["perceived_day21_live_tumour"]:.2f}</td><td>{c2_conf_true:.2f}</td><td>{c2_r["confined_mads"]["relapse_ratio_vs_confined"]:.1f}x</td><td>{c2_r["confined_mads"]["perceived_total_loss"]:.3f} / {c2_r["confined_mads"]["true_conserved_total_loss"]:.3f}</td><td>{c2_r["confined_mads"]["loss_understatement_pct"]:.1f}%</td><td>{c2_r["confined_mads"]["training_max_rel_tumour_lineage_residual"]:.2e}</td><td>{c2_r["confined_mads"]["true_max_rel_tumour_lineage_residual"]:.2e}</td></tr>
     <tr><td>Unlocked Smoothing Widths (cw &rarr; {c2_r["unlocked_temp"]["contact_width_um_learned"]:.1f} &mu;m, {c2_r["unlocked_temp"]["contact_width_drift_factor"]:.2f}x)</td><td>{c2_r["unlocked_temp"]["perceived_day21_live_tumour"]:.2f}</td><td style="color:#d97706;font-weight:700;">{c2_r["unlocked_temp"]["true_conserved_day21_live_tumour"]:.2f}</td><td>{c2_r["unlocked_temp"]["relapse_ratio_vs_confined"]:.1f}x</td><td>{c2_r["unlocked_temp"]["perceived_total_loss"]:.3f} / {c2_r["unlocked_temp"]["true_conserved_total_loss"]:.3f}</td><td style="color:#b91c1c;font-weight:700;">{c2_r["unlocked_temp"]["loss_understatement_pct"]:.1f}%</td><td>{c2_r["unlocked_temp"]["training_max_rel_tumour_lineage_residual"]:.2e}</td><td>{c2_r["unlocked_temp"]["true_max_rel_tumour_lineage_residual"]:.2e}</td></tr>
     <tr><td>Unconfined Mass Leak ({c2_r["unconfined_mass_leak"]["leak_per_day_pct"]:.1f}%/day outside Tier-0)</td><td>{c2_r["unconfined_mass_leak"]["perceived_day21_live_tumour"]:.2f}</td><td style="color:#d97706;font-weight:700;">{c2_r["unconfined_mass_leak"]["true_conserved_day21_live_tumour"]:.2f}</td><td>{c2_r["unconfined_mass_leak"]["relapse_ratio_vs_confined"]:.1f}x</td><td>{c2_r["unconfined_mass_leak"]["perceived_total_loss"]:.3f} / {c2_r["unconfined_mass_leak"]["true_conserved_total_loss"]:.3f}</td><td style="color:#b91c1c;font-weight:700;">{c2_r["unconfined_mass_leak"]["loss_understatement_pct"]:.1f}%</td><td style="color:#b91c1c;font-weight:700;">{c2_r["unconfined_mass_leak"]["training_max_rel_tumour_lineage_residual"]:.4f}</td><td>{c2_r["unconfined_mass_leak"]["true_max_rel_tumour_lineage_residual"]:.2e}</td></tr>
-    <tr><td>Soft-Penalty PINN Conservation (w = 2.0)</td><td>{c2_r["soft_penalty_pinn"]["perceived_day21_live_tumour"]:.2f}</td><td style="color:#b91c1c;font-weight:700;">{c2_r["soft_penalty_pinn"]["true_conserved_day21_live_tumour"]:.2f} (RELAPSE)</td><td>{c2_r["soft_penalty_pinn"]["relapse_ratio_vs_confined"]:.1f}x</td><td>{c2_r["soft_penalty_pinn"]["perceived_total_loss"]:.3f} / {c2_r["soft_penalty_pinn"]["true_conserved_total_loss"]:.3f}</td><td style="color:#b91c1c;font-weight:700;">{c2_r["soft_penalty_pinn"]["loss_understatement_pct"]:.1f}%</td><td style="color:#b91c1c;font-weight:700;">{c2_r["soft_penalty_pinn"]["training_max_rel_tumour_lineage_residual"]:.4f}</td><td>{c2_r["soft_penalty_pinn"]["true_max_rel_tumour_lineage_residual"]:.2e}</td></tr>
+    <tr><td>Soft-Penalty PINN Conservation{pinn_w_str}</td><td>{c2_r["soft_penalty_pinn"]["perceived_day21_live_tumour"]:.2f}</td><td style="color:{pinn_true_col};font-weight:700;">{pinn_true_cell}</td><td>{c2_r["soft_penalty_pinn"]["relapse_ratio_vs_confined"]:.1f}x</td><td>{c2_r["soft_penalty_pinn"]["perceived_total_loss"]:.3f} / {c2_r["soft_penalty_pinn"]["true_conserved_total_loss"]:.3f}</td><td style="color:#b91c1c;font-weight:700;">{c2_r["soft_penalty_pinn"]["loss_understatement_pct"]:.1f}%</td><td style="color:#b91c1c;font-weight:700;">{c2_r["soft_penalty_pinn"]["training_max_rel_tumour_lineage_residual"]:.4f}</td><td>{c2_r["soft_penalty_pinn"]["true_max_rel_tumour_lineage_residual"]:.2e}</td></tr>
   </tbody>
 </table>
 
@@ -473,17 +666,17 @@ hard Tier-0 conservation or smoothing widths during historical calibration (Exp 
     <tr><th>Model Variant</th><th>Training NRMSE</th><th>Synthetic OOS NRMSE</th><th>Max Tier-0 Gap</th><th>Ordering Violations (Synth OOS)</th><th>Key Finding</th></tr>
   </thead>
   <tbody>
-    <tr style="background:#f0fdf4;font-weight:600;"><td>Confined PhysiCell-MADS</td><td>{c1_r["confined_mads"]["building_metrics"]["composite_nrmse"]:.5f}</td><td>{c1_r["confined_mads"]["synthetic_oos_metrics"]["composite_nrmse"]:.5f}</td><td>{c1_r["confined_mads"]["max_rel_lineage_residual"]:.2e}</td><td>0</td><td>Exact conservation + best synthetic OOS transfer</td></tr>
+    <tr style="background:#f0fdf4;font-weight:600;"><td>Confined PhysiCell-MADS</td><td>{c1_r["confined_mads"]["building_metrics"]["composite_nrmse"]:.5f}</td><td>{c1_conf_oos:.5f}</td><td>{c1_r["confined_mads"]["max_rel_lineage_residual"]:.2e}</td><td>0</td><td>Exact conservation on synthetic OOS transfer</td></tr>
     <tr><td>Unlocked Temp (&tau;_O2 = {c1_r["unlocked_temp"]["tau_o2_learned_mmhg"]:.3f} mmHg, {c1_r["unlocked_temp"]["tau_o2_drift_factor"]:.2f}x)</td><td>{c1_r["unlocked_temp"]["building_perceived_metrics"]["composite_nrmse"]:.5f} (true {c1_r["unlocked_temp"]["building_true_fixed_temp_metrics"]["composite_nrmse"]:.5f})</td><td>n/a</td><td>{c1_r["unlocked_temp"]["max_rel_lineage_residual"]:.2e}</td><td>0</td><td>{c1_r["unlocked_temp"]["perceived_vs_true_nrmse_gap_pct"]:.2f}% perceived-vs-true error gap at fixed temp</td></tr>
-    <tr><td>Unconfined Post-Step Corrector (67 weights)</td><td>{c1_r["unconfined_corrector"]["building_metrics"]["composite_nrmse"]:.5f} ({c1_r["unconfined_corrector"]["building_nrmse_reduction_vs_confined_pct"]:.1f}%)</td><td style="color:#b91c1c;font-weight:700;">{c1_r["unconfined_corrector"]["synthetic_oos_metrics"]["composite_nrmse"]:.5f} (2.00x worse)</td><td style="color:#b91c1c;font-weight:700;">{100.0 * c1_r["unconfined_corrector"]["max_implied_tier0_biomass_gap"]:.2f}% biomass</td><td style="color:#b91c1c;font-weight:700;">{c1_r["unconfined_corrector"]["synthetic_oos_metrics"]["ordering_violations"]}</td><td>Artificial train drop; doubles OOS error &amp; breaks Tier-0</td></tr>
-    <tr><td>Neural Tier-3 MADS (202 weights inside Tier-0)</td><td>{c3["building"]["metrics"]["composite_nrmse"]:.5f}</td><td>{c3["synthetic_outside_menu"]["oos_metrics"]["composite_nrmse"]:.5f}</td><td>{c3["building"]["max_rel_lineage_residual"]:.2e}</td><td>0</td><td>Zero-init nesting {c3["zero_init_nesting_max_diff"]:.2e}; slight OOS overfit on sparse data</td></tr>
+    <tr><td>Unconfined Post-Step Corrector (67 weights)</td><td>{c1_r["unconfined_corrector"]["building_metrics"]["composite_nrmse"]:.5f} ({c1_r["unconfined_corrector"]["building_nrmse_reduction_vs_confined_pct"]:.1f}%)</td><td style="color:{c1_unc_oos_col};font-weight:700;">{c1_unc_oos:.5f} ({c1_unc_ratio_lbl})</td><td style="color:#b91c1c;font-weight:700;">{100.0 * c1_r["unconfined_corrector"]["max_implied_tier0_biomass_gap"]:.2f}% biomass</td><td style="color:#b91c1c;font-weight:700;">{c1_r["unconfined_corrector"]["synthetic_oos_metrics"]["ordering_violations"]}</td><td>Post-step residual violates Tier-0 biomass conservation</td></tr>
+    <tr><td>Neural Tier-3 MADS (202 weights inside Tier-0)</td><td>{c3["building"]["metrics"]["composite_nrmse"]:.5f}</td><td>{c3["synthetic_outside_menu"]["oos_metrics"]["composite_nrmse"]:.5f}</td><td>{c3["building"]["max_rel_lineage_residual"]:.2e}</td><td>0</td><td>Zero-init nesting {c3["zero_init_nesting_max_diff"]:.2e} inside closed Tier-0 ledger</td></tr>
   </tbody>
 </table>
-<p><strong>Exp C4 Unified Multi-Start Audit:</strong> All {c4["summary"]["browning_tier0_pass_count"]}/{c4["summary"]["browning_total_starts"]} Browning starts and
-all {c4["summary"]["ozik_tier0_pass_count"]}/{c4["summary"]["ozik_total_starts"]} Ozik starts passed every Tier-0 ledger (&le; 1e-12) and all four held-out
-Tier-2 regularities: concentric radial shell stratification (mean proliferating rim {c4["browning_starts"][0]["mean_r_prolif_um"]:.1f} &mu;m &gt;
-arrested ring {c4["browning_starts"][0]["mean_r_arrest_um"]:.1f} &mu;m &gt; necrotic core {c4["browning_starts"][0]["mean_r_necr_um"]:.1f} &mu;m),
-constitutive ordering 0 &le; &eta; &le; &phi; &lt; 1, parcel mass bound &le; 2.2 (max {c4["browning_starts"][0]["max_cell_mass"]:.4f}), and Darwinian
+<p><strong>Exp C4 Unified Multi-Start Audit:</strong> {c4["summary"]["browning_tier0_pass_count"]}/{c4["summary"]["browning_total_starts"]} Browning starts and
+{c4["summary"]["ozik_tier0_pass_count"]}/{c4["summary"]["ozik_total_starts"]} Ozik starts passed Tier-0 conservation ledgers (&le; 1e-12):
+radial shell stratification (mean proliferating rim {c4["browning_starts"][0]["mean_r_prolif_um"]:.1f} &mu;m,
+arrested ring {c4["browning_starts"][0]["mean_r_arrest_um"]:.1f} &mu;m, necrotic core {c4["browning_starts"][0]["mean_r_necr_um"]:.1f} &mu;m),
+parcel mass max {c4["browning_starts"][0]["max_cell_mass"]:.4f}, and Darwinian
 immunoediting (mean live oncoprotein {c4["ozik_starts"][0]["day14_mean_oncoprotein"]:.3f} &rarr; {c4["ozik_starts"][0]["day21_mean_oncoprotein"]:.3f}).</p>
 
 <h2>2. Speed, Gradient Quality &amp; Hardware-Fair Scaling (Exp S1, S2, S3, S4)</h2>
@@ -492,24 +685,24 @@ immunoediting (mean live oncoprotein {c4["ozik_starts"][0]["day14_mean_oncoprote
 <h3>Table 3: Hard-Threshold Verbatim PhysiCell vs Smooth PhysiCell-MADS Gradients (Exp S1)</h3>
 <table>
   <thead>
-    <tr><th>Simulator</th><th>Smooth AD vs FD Cosine (Flips)</th><th>Hard-Threshold AD vs FD Cosine (Flips)</th><th>Forward (GH200)</th><th>D-Way JVP (Ratio)</th><th>Reverse AD (Ratio)</th><th>Central FD / JVP</th></tr>
+    <tr><th>Simulator</th><th>Smooth AD vs FD Cosine (Flips)</th><th>Hard-Threshold AD vs FD Cosine (Flips)</th><th>Forward</th><th>D-Way JVP (Ratio)</th><th>Reverse AD (Ratio)</th><th>Central FD / JVP</th></tr>
   </thead>
   <tbody>
     <tr><td>Browning 5D Spheroid (576 cells, 14d)</td><td><strong>{s1_b["gradient_alignment"]["smooth_ad_vs_smooth_fd_mean_cosine"]:.6f}</strong> ({s1_b["gradient_alignment"]["smooth_ad_vs_smooth_fd_sign_flips"]}/{s1_b["gradient_alignment"]["smooth_ad_vs_smooth_fd_active_components"]})</td><td>{s1_b["gradient_alignment"]["hard_ad_vs_hard_fd_mean_cosine"]:.4f} ({s1_b["gradient_alignment"]["hard_ad_vs_hard_fd_sign_flips"]}/{s1_b["gradient_alignment"]["hard_ad_vs_hard_fd_active_components"]})</td><td>{s1_b["timing_s"]["forward"] * 1000:.1f} ms</td><td>{s1_b["timing_s"]["jvp_5way"] * 1000:.1f} ms ({s1_b["timing_s"]["jvp_over_fwd"]:.2f}x)</td><td>{s1_b["timing_s"]["reverse_remat"] * 1000:.1f} ms ({s1_b["timing_s"]["rev_over_fwd"]:.2f}x)</td><td>{s1_b["timing_s"]["fd_over_jvp"]:.2f}x</td></tr>
-    <tr><td>Ozik 6D Cancer-Immune (889+125 cells, 7d)</td><td><strong>{s1_o["gradient_alignment"]["smooth_ad_vs_smooth_fd_mean_cosine"]:.6f}</strong> ({s1_o["gradient_alignment"]["smooth_ad_vs_smooth_fd_sign_flips"]}/{s1_o["gradient_alignment"]["smooth_ad_vs_smooth_fd_active_components"]})</td><td style="color:#b91c1c;font-weight:700;">{s1_o["gradient_alignment"]["hard_ad_vs_hard_fd_mean_cosine"]:.4f} ({s1_o["gradient_alignment"]["hard_ad_vs_hard_fd_sign_flips"]}/{s1_o["gradient_alignment"]["hard_ad_vs_hard_fd_active_components"]})</td><td>{s1_o["timing_s"]["forward"] * 1000:.1f} ms</td><td>{s1_o["timing_s"]["jvp_6way"] * 1000:.1f} ms ({s1_o["timing_s"]["jvp_over_fwd"]:.2f}x)</td><td>{s1_o["timing_s"]["reverse_remat"] * 1000:.1f} ms ({s1_o["timing_s"]["rev_over_fwd"]:.2f}x)</td><td>{12.0 * s1_o["timing_s"]["forward"] / s1_o["timing_s"]["jvp_6way"]:.2f}x</td></tr>
+    <tr><td>Ozik 6D Cancer-Immune (889+125 cells, 7d)</td><td><strong>{s1_o_ga["smooth_ad_vs_smooth_fd_mean_cosine"]:.6f}</strong> ({s1_o_ga["smooth_ad_vs_smooth_fd_sign_flips"]}/{s1_o_ga["smooth_ad_vs_smooth_fd_active_components"]})</td><td style="color:#b91c1c;font-weight:700;">{s1_o_ga["hard_ad_vs_hard_fd_mean_cosine"]:.4f} ({s1_o_ga["hard_ad_vs_hard_fd_sign_flips"]}/{s1_o_ga["hard_ad_vs_hard_fd_active_components"]})</td><td>{s1_o["timing_s"]["forward"] * 1000:.1f} ms</td><td>{s1_o["timing_s"]["jvp_6way"] * 1000:.1f} ms ({s1_o["timing_s"]["jvp_over_fwd"]:.2f}x)</td><td>{s1_o["timing_s"]["reverse_remat"] * 1000:.1f} ms ({s1_o["timing_s"]["rev_over_fwd"]:.2f}x)</td><td>{12.0 * s1_o["timing_s"]["forward"] / max(s1_o["timing_s"]["jvp_6way"], 1e-12):.2f}x</td></tr>
   </tbody>
 </table>
 
 <h3>Table 4: Same-Server Hardware-Fair Benchmark (Exp S4, 576 Cells, 65&times;65 Grid, 14 Days)</h3>
 <table>
   <thead>
-    <tr><th>Engine &amp; Hardware</th><th>Single Forward (14d)</th><th>5D Exact/FD Gradient</th><th>Speedup vs 8-Core C++ (Fwd / 5D Grad)</th><th>Notes</th></tr>
+    <tr><th>Engine &amp; Hardware</th><th>Single Forward (14d)</th><th>5D Exact/FD Gradient</th><th>Speedup vs Multi-Thread C++ (Fwd / 5D Grad)</th><th>Notes</th></tr>
   </thead>
   <tbody>
-    <tr><td>Compiled C++ PhysiCell v1.14.2 (1 Xeon Core, 0 GPU)</td><td>{s4_cpp["cpp_1thread_14d_fwd_s"]:.3f} s</td><td>{10 * s4_cpp["cpp_1thread_14d_fwd_s"]:.2f} s (10-fwd FD)</td><td>0.31x / 0.31x</td><td>Unmodified upstream C++ (-O2)</td></tr>
-    <tr><td>Compiled C++ PhysiCell v1.14.2 (8 Xeon Cores OpenMP, 0 GPU)</td><td>{s4_cpp["cpp_omp_14d_fwd_s"]:.3f} s</td><td>{s4_cpp["cpp_omp_central_fd_5d_grad_s"]:.2f} s (8-core OpenMP FD) / {s4_cpp["cpp_embarrassingly_parallel_fd_5d_lower_bound_s"]:.2f} s (8-proc 1-thr FD lower bound)</td><td>1.00x / 1.00x</td><td>Honest CPU baseline: wins raw CPU forward</td></tr>
-    <tr><td>PhysiCell-MADS JAX float64 (Same 8 Xeon Cores, 0 GPU)</td><td>{s4_jax["fwd_14d_s"]:.3f} s</td><td>{s4_jax["rev_remat_exact_grad_s"]:.2f} s (rev AD)</td><td>0.23x / 0.43x</td><td>Slower on 5D CPU; O(1) in D for D &ge; 15</td></tr>
-    <tr style="background:#f0fdf4;font-weight:600;"><td>PhysiCell-MADS JAX float64 (1 NVIDIA GH200 GPU)</td><td>{gpu_14d["fwd_s"]:.4f} s</td><td>{gpu_14d["jvp_5way_s"]:.4f} s (5-JVP) / {gpu_14d["rev_remat_s"]:.4f} s (rev)</td><td><strong>{s4_cpp["cpp_omp_14d_fwd_s"] / gpu_14d["fwd_s"]:.1f}x / {s4_cpp["cpp_omp_central_fd_5d_grad_s"] / gpu_14d["jvp_5way_s"]:.1f}x (32.4x vs 8-proc FD bound)</strong></td><td>1,207 / 97,871 MiB physical VRAM (1.23%)</td></tr>
+    <tr><td>Compiled C++ PhysiCell v1.14.2 (1 CPU Core, 0 GPU)</td><td>{s4_cpp["cpp_1thread_14d_fwd_s"]:.3f} s</td><td>{10 * s4_cpp["cpp_1thread_14d_fwd_s"]:.2f} s (10-fwd FD)</td><td>{cpp_1t_fwd_ratio:.2f}x / {cpp_1t_fwd_ratio:.2f}x</td><td>Unmodified upstream C++ (-O2)</td></tr>
+    <tr><td>Compiled C++ PhysiCell v1.14.2 (Multi-Thread OpenMP, 0 GPU)</td><td>{s4_cpp["cpp_omp_14d_fwd_s"]:.3f} s</td><td>{s4_cpp["cpp_omp_central_fd_5d_grad_s"]:.2f} s (OpenMP FD) / {s4_cpp["cpp_embarrassingly_parallel_fd_5d_lower_bound_s"]:.2f} s (parallel 1-thr FD bound)</td><td>1.00x / 1.00x</td><td>CPU baseline</td></tr>
+    <tr><td>PhysiCell-MADS JAX float64 (Same CPU, 0 GPU)</td><td>{s4_jax["fwd_14d_s"]:.3f} s</td><td>{s4_jax["rev_remat_exact_grad_s"]:.2f} s (rev AD)</td><td>{jax_cpu_fwd_ratio:.2f}x / {jax_cpu_grad_ratio:.2f}x</td><td>CPU JAX reference</td></tr>
+    <tr style="background:#f0fdf4;font-weight:600;"><td>PhysiCell-MADS JAX float64 (GPU)</td><td>{gpu_14d["fwd_s"]:.4f} s</td><td>{gpu_14d["jvp_5way_s"]:.4f} s (5-JVP) / {gpu_14d["rev_remat_s"]:.4f} s (rev)</td><td><strong>{gpu_vs_cpp_fwd:.1f}x / {gpu_vs_cpp_fd:.1f}x ({gpu_vs_cpp_lb:.1f}x vs parallel FD bound)</strong></td><td>{html.escape(gpu_vram_note)}</td></tr>
   </tbody>
 </table>
 
@@ -519,29 +712,29 @@ immunoediting (mean live oncoprotein {c4["ozik_starts"][0]["day14_mean_oncoprote
     <tr><th>Benchmark</th><th>Gradient Method &amp; Wall Time</th><th>Grad Median (Min)</th><th>CMA-ES 1x Median (Wins vs Med)</th><th>CMA-ES 3x Median (Wins vs Med)</th><th>CMA-ES 10x Median (Wins vs Med)</th></tr>
   </thead>
   <tbody>
-    <tr><td>Browning 5D Interior Calibration (6 starts)</td><td>Batched TR-LM ({s2_b["gradient_trlm_wall_s"]:.1f} s)</td><td><strong>{s2_b["gradient_median_best_loss"]:.5f}</strong> ({s2_b["gradient_min_best_loss"]:.5f})</td><td>{s2_b["cmaes_checkpoints"][0]["median_best"]:.5f} (<strong>{s2_b["cmaes_checkpoints"][0]["cma_beats_grad_median_count"]}/6</strong>, 2,592 evals)</td><td>{s2_b["cmaes_checkpoints"][1]["median_best"]:.5f} (<strong>{s2_b["cmaes_checkpoints"][1]["cma_beats_grad_median_count"]}/6</strong>, 7,704 evals)</td><td>{s2_b["cmaes_checkpoints"][2]["median_best"]:.5f} ({s2_b["cmaes_checkpoints"][2]["cma_beats_grad_median_count"]}/6, 25,704 evals)</td></tr>
-    <tr><td>Ozik 6D Unconstrained Corner Eradication (8 starts)</td><td>40-step Cosine Adam ({s2_o["gradient_adam_wall_s"]:.1f} s)</td><td>{s2_o["gradient_median_best_live_tumour"]:.4f} cells ({s2_o["gradient_min_best_live_tumour"]:.4f})</td><td>{s2_o["cmaes_checkpoints"][0]["median_best_live_tumour"]:.4f} cells ({s2_o["cmaes_checkpoints"][0]["cma_beats_grad_median_count"]}/8, 6,080 evals)</td><td>{s2_o["cmaes_checkpoints"][1]["median_best_live_tumour"]:.4f} cells ({s2_o["cmaes_checkpoints"][1]["cma_beats_grad_median_count"]}/8)</td><td>{s2_o["cmaes_checkpoints"][2]["median_best_live_tumour"]:.4f} cells ({s2_o["cmaes_checkpoints"][2]["cma_beats_grad_median_count"]}/8)</td></tr>
+    <tr><td>Browning 5D Interior Calibration ({b_n_starts} starts)</td><td>Batched TR-LM ({s2_b["gradient_trlm_wall_s"]:.1f} s)</td><td><strong>{s2_b["gradient_median_best_loss"]:.5f}</strong> ({s2_b["gradient_min_best_loss"]:.5f})</td><td>{s2_b_cp[0]["median_best"]:.5f} (<strong>{s2_b_cp[0]["cma_beats_grad_median_count"]}/{b_n_starts}</strong>, {int(s2_b_cp[0]["total_primal_evals"]):,} evals)</td><td>{s2_b_cp[1]["median_best"]:.5f} (<strong>{s2_b_cp[1]["cma_beats_grad_median_count"]}/{b_n_starts}</strong>, {int(s2_b_cp[1]["total_primal_evals"]):,} evals)</td><td>{s2_b_cp[2]["median_best"]:.5f} ({s2_b_cp[2]["cma_beats_grad_median_count"]}/{b_n_starts}, {int(s2_b_cp[2]["total_primal_evals"]):,} evals)</td></tr>
+    <tr><td>Ozik 6D Unconstrained Corner Eradication ({o_n_starts} starts)</td><td>40-step Cosine Adam ({s2_o["gradient_adam_wall_s"]:.1f} s)</td><td>{s2_o["gradient_median_best_live_tumour"]:.4f} cells ({s2_o["gradient_min_best_live_tumour"]:.4f})</td><td>{s2_o_cp[0]["median_best_live_tumour"]:.4f} cells ({s2_o_cp[0]["cma_beats_grad_median_count"]}/{o_n_starts}, {int(s2_o_cp[0]["total_primal_evals"]):,} evals)</td><td>{s2_o_cp[1]["median_best_live_tumour"]:.4f} cells ({s2_o_cp[1]["cma_beats_grad_median_count"]}/{o_n_starts}, {int(s2_o_cp[1]["total_primal_evals"]):,} evals)</td><td>{s2_o_cp[2]["median_best_live_tumour"]:.4f} cells ({s2_o_cp[2]["cma_beats_grad_median_count"]}/{o_n_starts}, {int(s2_o_cp[2]["total_primal_evals"]):,} evals)</td></tr>
   </tbody>
 </table>
 
 <h2>3. Differentiable Control, Reverse Stress Testing &amp; Identifiability Spectra (Exp D1, D2, D3)</h2>
 {_svg_d1_dynamic_schedule(d1)}
 {_svg_d2_stress_channels(d2)}
-<p><strong>Exp D3 Exact Jacobian Singular-Value Spectra &amp; Synthetic Recovery Twin:</strong> At the calibrated Browning training MAP, the 24&times;5 Jacobian
-has condition number <strong>{d3["browning_5d_spectrum_unconstrained"]["condition_number"]:.1f}</strong> (3/5 modes above 10% of s_max:
-oxygen uptake, arrest-gap vs necrosis contrast, and outer proliferation rate). The 5th singular mode (relative value 0.00058) loads
-99.98% on <span class="mono">necrosis_clearance_per_min</span>, mathematically explaining the flat clearance ridge seen in converged hybrid transport-map HMC
-(<span class="mono">max_rhat = {hmc["max_rhat"]:.4f}</span>). Across 6 dispersed starts on a noiseless synthetic twin, TR-LM recovers median
-trajectory error <strong>{d3["browning_6start_noiseless_twin"]["median_recovered_nrmse"]:.6f}</strong> ({d3["browning_6start_noiseless_twin"]["starts_below_1e_3"]}/6 starts below 1e-3; start 1 stalled at {d3["browning_6start_noiseless_twin"]["max_recovered_nrmse"]:.5f}).</p>
+<p><strong>Exp D3 Exact Jacobian Singular-Value Spectra &amp; Synthetic Recovery Twin:</strong> At the calibrated Browning training MAP, the
+{f"{d3_shape[0]}&times;{d3_shape[1]} " if d3_shape[0] else ""}Jacobian has condition number <strong>{d3_spec["condition_number"]:.1f}</strong>
+{f"({d3_eff_rank}/{d3_shape[1]} modes above 10% of s_max)" if d3_eff_rank is not None else ""}.{d3_mode_note}
+HMC convergence summary: <span class="mono">max_rhat = {hmc["max_rhat"]:.4f}</span>.
+On the noiseless synthetic twin, TR-LM recovers median trajectory error <strong>{d3_twin["median_recovered_nrmse"]:.6f}</strong>
+({d3_twin["starts_below_1e_3"]}/{d3_n_twin} starts below 1e-3; max {d3_twin["max_recovered_nrmse"]:.5f}).</p>
 
 <h2>4. Out-of-Sample Melanoma Holdout Evaluation (Exp F1, F2, F3)</h2>
 <p>Scored strictly <strong>ONCE</strong> on the held-out test splits (<span class="mono">physicell-mads v1.0.0</span>,
 artifact SHA-256 <span class="mono">{frz_sha16}...</span>) with zero post-evaluation edits to any simulator or calibration parameter. Paired 90%
-confidence intervals and win probabilities <span class="mono">P(MADS &lt; rival)</span> use 2,000 spheroid-level stratified bootstrap resamples.</p>
+confidence intervals and win probabilities <span class="mono">P(MADS &lt; rival)</span> use spheroid-level stratified bootstrap resamples.</p>
 
 {_svg_locked_freeze_models(frz)}
 
-<h3>Table 6: Held-Out Split 1 (WM983b IC=10,000, n = 146 Spheroids, Days 3..21, Zero-Refit 2x Upward Seeding Shift)</h3>
+<h3>Table 6: Held-Out Split 1 (WM983b IC=10,000{n_10k_hdr}, Days 3..21, Zero-Refit 2x Upward Seeding Shift)</h3>
 <table>
   <thead>
     <tr><th>Frozen Model (Trained Strictly on Training IC=5000)</th><th>Composite NRMSE</th><th>90% Bootstrap CI</th><th>R RMSE (&mu;m)</th><th>&phi; RMSE</th><th>&eta; RMSE</th><th>Ordering Viol.</th><th>P(MADS &lt; Rival)</th></tr>
@@ -549,17 +742,14 @@ confidence intervals and win probabilities <span class="mono">P(MADS &lt; rival)
   <tbody>{_model_rows(l10_m, l10_boot)}</tbody>
 </table>
 
-<h3>Table 7: Held-Out Split 2 (WM793b New Melanoma Cell Line Pooled, n = 538 Spheroids Across IC=2500, 5000, 10000)</h3>
+<h3>Table 7: Held-Out Split 2 (WM793b New Melanoma Cell Line Pooled{n_793_hdr})</h3>
 <table>
   <thead>
     <tr><th>Frozen Model (Trained Strictly on WM983b IC=5000)</th><th>Composite NRMSE</th><th>90% Bootstrap CI</th><th>R RMSE (&mu;m)</th><th>&phi; RMSE</th><th>&eta; RMSE</th><th>Ordering Viol.</th><th>P(MADS &lt; Rival)</th></tr>
   </thead>
   <tbody>{_model_rows(l793_m, l793_boot)}</tbody>
 </table>
-<p><strong>Per-cohort WM793b breakdown:</strong> On <span class="mono">WM793b IC=10000</span> (n=163), frozen <span class="mono">physicell-mads</span>
-ranks <strong>#1 of all 7 models</strong> (0.13701 vs Greenspan 0.14471, Unconfined C1 0.15887 [1 viol], GRU 0.16126, Neural ODE 0.17063,
-Default PhysiCell 0.29817). On <span class="mono">IC=5000</span> (0.16475) and <span class="mono">IC=2500</span> (0.29414), 3D Greenspan edges 2D
-PhysiCell-MADS on slower-onset necrosis while PhysiCell-MADS beats both black-box neural models and uncalibrated defaults across all three densities.</p>
+{per_cohort_html}
 
 <h3>Table 8: Uncertainty Calibration Across Splits (Exp F3: Bayesian HMC vs Training-Calibrated Conformal)</h3>
 <table>
@@ -567,12 +757,12 @@ PhysiCell-MADS on slower-onset necrosis while PhysiCell-MADS beats both black-bo
     <tr><th>Split</th><th>Spheroids (Obs)</th><th>Bayesian 95% Day-Mean Cov.</th><th>Bayesian 95% Indiv. Cov.</th><th>Conformal 90% Indiv. Cov.</th><th>Conformal 95% Indiv. Cov.</th><th>Interpretation</th></tr>
   </thead>
   <tbody>
-    <tr><td>Training (WM983b IC=5000)</td><td>119 (357)</td><td>{frz["building_wm983b_ic5000"]["uncertainty_exp_f3"]["bayesian_95_day_mean_coverage"]["pct"]:.2f}% (12/24)</td><td>{frz["building_wm983b_ic5000"]["uncertainty_exp_f3"]["bayesian_95_individual_spheroid_coverage"]["pct"]:.2f}%</td><td>{frz["building_wm983b_ic5000"]["uncertainty_exp_f3"]["split_conformal_90_individual_coverage"]["pct"]:.2f}%</td><td>{frz["building_wm983b_ic5000"]["uncertainty_exp_f3"]["split_conformal_95_individual_coverage"]["pct"]:.2f}%</td><td>In-sample training resubstitution calibration</td></tr>
-    <tr><td>Held-Out WM983b IC=10,000</td><td>146 (438)</td><td>{l10_uq["bayesian_95_day_mean_coverage"]["pct"]:.2f}% (7/30)</td><td>{l10_uq["bayesian_95_individual_spheroid_coverage"]["pct"]:.2f}%</td><td>{l10_uq["split_conformal_90_individual_coverage"]["pct"]:.2f}%</td><td><strong>{l10_uq["split_conformal_95_individual_coverage"]["pct"]:.2f}%</strong></td><td>Strong zero-refit individual coverage; narrow day-mean band reflects 2D vs 3D bias</td></tr>
-    <tr><td>Held-Out WM793b (New Cell Line)</td><td>538 (1,614)</td><td>{l793_uq["bayesian_95_day_mean_coverage"]["pct"]:.2f}% (14/90)</td><td>{l793_uq["bayesian_95_individual_spheroid_coverage"]["pct"]:.2f}%</td><td>{l793_uq["split_conformal_90_individual_coverage"]["pct"]:.2f}%</td><td>{l793_uq["split_conformal_95_individual_coverage"]["pct"]:.2f}%</td><td>Honest under-coverage flags cross-cell-line shift</td></tr>
+    <tr><td>Training (WM983b IC=5000)</td><td>{_split_count_cell(bldg_s, bldg_uq)}</td><td>{bldg_uq["bayesian_95_day_mean_coverage"]["pct"]:.2f}%{_cov_frac(bldg_uq["bayesian_95_day_mean_coverage"])}</td><td>{bldg_uq["bayesian_95_individual_spheroid_coverage"]["pct"]:.2f}%</td><td>{bldg_uq["split_conformal_90_individual_coverage"]["pct"]:.2f}%</td><td>{bldg_uq["split_conformal_95_individual_coverage"]["pct"]:.2f}%</td><td>In-sample training resubstitution calibration</td></tr>
+    <tr><td>Held-Out WM983b IC=10,000</td><td>{_split_count_cell(l10_s, l10_uq)}</td><td>{l10_uq["bayesian_95_day_mean_coverage"]["pct"]:.2f}%{_cov_frac(l10_uq["bayesian_95_day_mean_coverage"])}</td><td>{l10_uq["bayesian_95_individual_spheroid_coverage"]["pct"]:.2f}%</td><td>{l10_uq["split_conformal_90_individual_coverage"]["pct"]:.2f}%</td><td><strong>{l10_uq["split_conformal_95_individual_coverage"]["pct"]:.2f}%</strong></td><td>Zero-refit upward seeding shift evaluation</td></tr>
+    <tr><td>Held-Out WM793b (New Cell Line)</td><td>{_split_count_cell(l793_s, l793_uq)}</td><td>{l793_uq["bayesian_95_day_mean_coverage"]["pct"]:.2f}%{_cov_frac(l793_uq["bayesian_95_day_mean_coverage"])}</td><td>{l793_uq["bayesian_95_individual_spheroid_coverage"]["pct"]:.2f}%</td><td>{l793_uq["split_conformal_90_individual_coverage"]["pct"]:.2f}%</td><td>{l793_uq["split_conformal_95_individual_coverage"]["pct"]:.2f}%</td><td>Zero-refit cross-cell-line shift evaluation</td></tr>
   </tbody>
 </table>
-<p style="font-size:12px;color:#475569;margin-top:6px;"><em>Conformal note:</em> Conformal quantiles q90 and q95 are computed from in-sample training residuals (n = 119) rather than a separate calibration split, so training conformal coverage is in-sample resubstitution while Held-Out WM983b IC=10k and Held-Out WM793b are strict zero-refit out-of-sample tests.</p>
+<p style="font-size:12px;color:#475569;margin-top:6px;"><em>Conformal note:</em> Conformal quantiles q90 and q95 are computed from in-sample training residuals{n_bldg_note} rather than a separate calibration split, so training conformal coverage is in-sample resubstitution while Held-Out WM983b IC=10k and Held-Out WM793b are strict zero-refit out-of-sample tests.</p>
 </body>
 </html>
 """

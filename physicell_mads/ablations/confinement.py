@@ -246,7 +246,7 @@ def simulate_spheroid_unlocked_temp(
             upt_o2,
             dt=cfg.dt_biofvm_min,
             x_min=cfg.x_min,
-            y_min=cfg.x_min,
+            y_min=cfg.y_min,
             dx=cfg.dx_um,
             voxel_volume=cfg.voxel_volume_um3,
             bilinear=True,
@@ -263,7 +263,7 @@ def simulate_spheroid_unlocked_temp(
             return o2_d, o2_led
 
         o2_next, o2_led_hist = jax.lax.scan(bio_sub, state.o2_grid, None, length=cfg.n_biofvm_substeps)
-        po2_cells = sample_field_bilinear_2d(o2_next, state.pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+        po2_cells = sample_field_bilinear_2d(o2_next, state.pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
 
         o2_necr_th = bp.o2_necrosis_threshold_mmhg
         o2_necr_max = bp.o2_necrosis_max_mmhg
@@ -338,8 +338,8 @@ def simulate_spheroid_unlocked_temp(
                 radii,
                 x_min=cfg.x_min + cfg.dx_um,
                 x_max=cfg.x_max - cfg.dx_um,
-                y_min=cfg.x_min + cfg.dx_um,
-                y_max=cfg.x_max - cfg.dx_um,
+                y_min=cfg.y_min + cfg.dx_um,
+                y_max=cfg.y_max - cfg.dx_um,
             )
             v_tot = vel + alive_mech[:, None] * w_vel
             v_norm2 = jnp.sum(v_tot * v_tot, axis=-1)
@@ -714,12 +714,22 @@ def run_exp_c1_historical_confinement(
     s_tot = float(s_days[-1] - s_t0)
     s_idx = jnp.asarray(_day_step_indices(s_days, s_t0, cfg.dt_macro_min), dtype=jnp.int32)
     s_r0 = float(synth_train_summary[0].mean_r_um)
+    s_ip = float(synth_train_summary[0].mean_phi)
+    s_ie = float(synth_train_summary[0].mean_eta)
     s_or = jnp.asarray([s.mean_r_um for s in synth_train_summary], dtype=jnp.float64)
     s_op = jnp.asarray([s.mean_phi for s in synth_train_summary], dtype=jnp.float64)
     s_oe = jnp.asarray([s.mean_eta for s in synth_train_summary], dtype=jnp.float64)
 
     def _s_res(th: Array) -> Array:
-        _, ob = simulate_spheroid_2d(unpack_unconstrained(th), cfg, r_init_um=s_r0, total_days=s_tot, use_remat=False)
+        _, ob = simulate_spheroid_2d(
+            unpack_unconstrained(th),
+            cfg,
+            r_init_um=s_r0,
+            total_days=s_tot,
+            init_phi=s_ip,
+            init_eta=s_ie,
+            use_remat=False,
+        )
         inv_s = 1.0 / np.sqrt(3.0 * len(s_days))
         return jnp.concatenate(
             [
@@ -760,7 +770,13 @@ def run_exp_c1_historical_confinement(
     oos_idx = _day_step_indices(oos_days, oos_t0, cfg.dt_macro_min)
     _, obs_sc_oos = jax.jit(
         lambda p: simulate_spheroid_2d(
-            p, cfg, r_init_um=float(synth_oos_summary[0].mean_r_um), total_days=oos_tot, use_remat=False
+            p,
+            cfg,
+            r_init_um=float(synth_oos_summary[0].mean_r_um),
+            total_days=oos_tot,
+            init_phi=float(synth_oos_summary[0].mean_phi),
+            init_eta=float(synth_oos_summary[0].mean_eta),
+            use_remat=False,
         )
     )(unpack_unconstrained(jnp.asarray(th_sc, dtype=jnp.float64)))
     synth_oos_conf = score_spheroid_rmse(
@@ -879,7 +895,7 @@ def _ozik_step_configurable(
         t_o2_upt,
         dt=cfg.dt_biofvm_min,
         x_min=cfg.x_min,
-        y_min=cfg.x_min,
+        y_min=cfg.y_min,
         dx=cfg.dx_um,
         voxel_volume=cfg.voxel_volume_um3,
         bilinear=True,
@@ -895,7 +911,7 @@ def _ozik_step_configurable(
         i_o2_upt,
         dt=cfg.dt_biofvm_min,
         x_min=cfg.x_min,
-        y_min=cfg.x_min,
+        y_min=cfg.y_min,
         dx=cfg.dx_um,
         voxel_volume=cfg.voxel_volume_um3,
         bilinear=True,
@@ -912,7 +928,7 @@ def _ozik_step_configurable(
         t_zeros,
         dt=cfg.dt_biofvm_min,
         x_min=cfg.x_min,
-        y_min=cfg.x_min,
+        y_min=cfg.y_min,
         dx=cfg.dx_um,
         voxel_volume=cfg.voxel_volume_um3,
         bilinear=True,
@@ -932,10 +948,10 @@ def _ozik_step_configurable(
     (o2_next, ch_next), (o2_led_hist, ch_led_hist) = jax.lax.scan(
         bio_sub, (state.o2_grid, state.chem_grid), None, length=cfg.n_biofvm_substeps
     )
-    po2_t = sample_field_bilinear_2d(o2_next, state.tumour_pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+    po2_t = sample_field_bilinear_2d(o2_next, state.tumour_pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
     gch_x, gch_y = compute_gradients_2d(ch_next, dx=cfg.dx_um)
-    grad_i_x = sample_field_bilinear_2d(gch_x, state.immune_pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
-    grad_i_y = sample_field_bilinear_2d(gch_y, state.immune_pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+    grad_i_x = sample_field_bilinear_2d(gch_x, state.immune_pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
+    grad_i_y = sample_field_bilinear_2d(gch_y, state.immune_pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
 
     dt = cfg.dt_macro_min
     diff_it = state.tumour_pos[None, :, :] - state.immune_pos[:, None, :]
@@ -1011,8 +1027,12 @@ def _ozik_step_configurable(
     chem_dir = grad_vec / grad_norm
     alpha_p = -jnp.expm1(-dt / ci.immune_persistence_time_min)
     mot_dir_next = (1.0 - alpha_p) * state.immune_mot_dir + alpha_p * params.immune_migration_bias * chem_dir
-    bound_lo = cfg.x_min + cfg.dx_um
-    bound_hi = cfg.x_max - cfg.dx_um
+    bound_x_lo = cfg.x_min + cfg.dx_um
+    bound_x_hi = cfg.x_max - cfg.dx_um
+    bound_y_lo = cfg.y_min + cfg.dx_um
+    bound_y_hi = cfg.y_max - cfg.dx_um
+    bound_lo_xy = jnp.asarray([bound_x_lo, bound_y_lo], dtype=jnp.float64)
+    bound_hi_xy = jnp.asarray([bound_x_hi, bound_y_hi], dtype=jnp.float64)
     t_solid = state.t_live + state.t_apop + state.t_necr
     free_ratio = state.i_free / (state.i_free + state.i_docked + 1e-12)
     n_chemo_sub = max(round(dt / 15.0), 1)
@@ -1023,13 +1043,13 @@ def _ozik_step_configurable(
         dist_sub = jnp.sqrt(jnp.sum(diff_sub * diff_sub, axis=-1) + 1e-10)
         solid_sub = jnp.sum(jax.nn.sigmoid((r_attach - dist_sub) / contact_width_um) * t_solid[None, :], axis=1)
         in_contact_sub = jax.nn.sigmoid((solid_sub - 0.5) / 0.15)
-        gx_c = sample_field_bilinear_2d(gch_x, ip_cur, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
-        gy_c = sample_field_bilinear_2d(gch_y, ip_cur, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+        gx_c = sample_field_bilinear_2d(gch_x, ip_cur, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
+        gy_c = sample_field_bilinear_2d(gch_y, ip_cur, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
         gv = jnp.stack([gx_c, gy_c], axis=-1)
         gn = jnp.sqrt(jnp.sum(gv * gv, axis=-1, keepdims=True) + 1e-14)
         step_dir = (1.0 - alpha_p) * state.immune_mot_dir + alpha_p * params.immune_migration_bias * (gv / gn)
         v_step = ci.immune_migration_speed_um_per_min * (free_ratio * (1.0 - in_contact_sub))[:, None] * step_dir
-        return _smooth_box(ip_cur + dt_chemo * v_step, bound_lo, bound_hi, width=2.0), None
+        return _smooth_box(ip_cur + dt_chemo * v_step, bound_lo_xy, bound_hi_xy, width=2.0), None
 
     ip_drifted, _ = jax.lax.scan(chemo_sub, state.immune_pos, None, length=n_chemo_sub)
 
@@ -1047,13 +1067,13 @@ def _ozik_step_configurable(
             tp, t_rad_vec, t_alive_w, t_crep, t_cadh, rel_max_adh_dist=bp.relative_maximum_adhesion_distance
         )
         vt_wall = smooth_virtual_wall_velocity_2d(
-            tp, t_rad_vec, x_min=bound_lo, x_max=bound_hi, y_min=bound_lo, y_max=bound_hi
+            tp, t_rad_vec, x_min=bound_x_lo, x_max=bound_x_hi, y_min=bound_y_lo, y_max=bound_y_hi
         )
         vt_dock, vi_dock = elastic_docking_velocity_2d(
             tp, ip, attach_matrix, elastic_coeff=ci.elastic_coefficient_per_min
         )
         vi_wall = smooth_virtual_wall_velocity_2d(
-            ip, i_rad_vec, x_min=bound_lo, x_max=bound_hi, y_min=bound_lo, y_max=bound_hi
+            ip, i_rad_vec, x_min=bound_x_lo, x_max=bound_x_hi, y_min=bound_y_lo, y_max=bound_y_hi
         )
         tp_n, tvp_n = adams_bashforth_position_step_2d(tp, vt_pair + vt_wall + vt_dock, tvp, dt=cfg.dt_mech_min)
         ip_n, ivp_n = adams_bashforth_position_step_2d(ip, vi_dock + vi_wall, ivp, dt=cfg.dt_mech_min)
@@ -1412,7 +1432,7 @@ def simulate_spheroid_neural_tier3(
             upt_o2,
             dt=cfg.dt_biofvm_min,
             x_min=cfg.x_min,
-            y_min=cfg.x_min,
+            y_min=cfg.y_min,
             dx=cfg.dx_um,
             voxel_volume=cfg.voxel_volume_um3,
             bilinear=True,
@@ -1429,7 +1449,7 @@ def simulate_spheroid_neural_tier3(
             return o2_d, o2_led
 
         o2_next, o2_led_hist = jax.lax.scan(bio_sub, state.o2_grid, None, length=cfg.n_biofvm_substeps)
-        po2_cells = sample_field_bilinear_2d(o2_next, state.pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+        po2_cells = sample_field_bilinear_2d(o2_next, state.pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
 
         o2_necr_th = bp.o2_necrosis_threshold_mmhg
         o2_necr_max = bp.o2_necrosis_max_mmhg
@@ -1513,8 +1533,8 @@ def simulate_spheroid_neural_tier3(
                 radii,
                 x_min=cfg.x_min + cfg.dx_um,
                 x_max=cfg.x_max - cfg.dx_um,
-                y_min=cfg.x_min + cfg.dx_um,
-                y_max=cfg.x_max - cfg.dx_um,
+                y_min=cfg.y_min + cfg.dx_um,
+                y_max=cfg.y_max - cfg.dx_um,
             )
             v_tot = vel + alive_mech[:, None] * w_vel
             v_norm2 = jnp.sum(v_tot * v_tot, axis=-1)
@@ -1667,7 +1687,14 @@ def run_exp_c3_neural_tier3(
     oos_idx = _day_step_indices(oos_days, oos_t0, cfg.dt_macro_min)
     _, obs_s_oos = jax.jit(
         lambda p, w: simulate_spheroid_neural_tier3(
-            p, w, cfg, float(synth_oos_summary[0].mean_r_um), oos_tot, use_remat=False
+            p,
+            w,
+            cfg,
+            float(synth_oos_summary[0].mean_r_um),
+            oos_tot,
+            init_phi=float(synth_oos_summary[0].mean_phi),
+            init_eta=float(synth_oos_summary[0].mean_eta),
+            use_remat=False,
         )
     )(unpack_unconstrained(th_s), w_s)
     synth_oos_metrics = score_spheroid_rmse(

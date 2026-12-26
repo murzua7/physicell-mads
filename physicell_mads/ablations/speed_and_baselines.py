@@ -137,7 +137,7 @@ def simulate_spheroid_hard_threshold(
             upt_o2,
             dt=cfg.dt_biofvm_min,
             x_min=cfg.x_min,
-            y_min=cfg.x_min,
+            y_min=cfg.y_min,
             dx=cfg.dx_um,
             voxel_volume=cfg.voxel_volume_um3,
             bilinear=True,
@@ -154,7 +154,7 @@ def simulate_spheroid_hard_threshold(
             return o2_d, o2_led
 
         o2_next, o2_led_hist = jax.lax.scan(bio_sub, state.o2_grid, None, length=cfg.n_biofvm_substeps)
-        po2_cells = sample_field_bilinear_2d(o2_next, state.pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+        po2_cells = sample_field_bilinear_2d(o2_next, state.pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
 
         o2_necr_th = bp.o2_necrosis_threshold_mmhg
         o2_necr_max = bp.o2_necrosis_max_mmhg
@@ -224,8 +224,8 @@ def simulate_spheroid_hard_threshold(
                 radii,
                 x_min=cfg.x_min + cfg.dx_um,
                 x_max=cfg.x_max - cfg.dx_um,
-                y_min=cfg.x_min + cfg.dx_um,
-                y_max=cfg.x_max - cfg.dx_um,
+                y_min=cfg.y_min + cfg.dx_um,
+                y_max=cfg.y_max - cfg.dx_um,
             )
             v_tot = vel + alive_mech[:, None] * w_vel
             v_norm2 = jnp.sum(v_tot * v_tot, axis=-1)
@@ -318,7 +318,7 @@ def simulate_ozik_hard_threshold(
             t_o2_upt,
             dt=cfg.dt_biofvm_min,
             x_min=cfg.x_min,
-            y_min=cfg.x_min,
+            y_min=cfg.y_min,
             dx=cfg.dx_um,
             voxel_volume=cfg.voxel_volume_um3,
             bilinear=True,
@@ -334,7 +334,7 @@ def simulate_ozik_hard_threshold(
             i_o2_upt,
             dt=cfg.dt_biofvm_min,
             x_min=cfg.x_min,
-            y_min=cfg.x_min,
+            y_min=cfg.y_min,
             dx=cfg.dx_um,
             voxel_volume=cfg.voxel_volume_um3,
             bilinear=True,
@@ -351,7 +351,7 @@ def simulate_ozik_hard_threshold(
             t_zeros,
             dt=cfg.dt_biofvm_min,
             x_min=cfg.x_min,
-            y_min=cfg.x_min,
+            y_min=cfg.y_min,
             dx=cfg.dx_um,
             voxel_volume=cfg.voxel_volume_um3,
             bilinear=True,
@@ -375,10 +375,10 @@ def simulate_ozik_hard_threshold(
         (o2_next, ch_next), (o2_led_hist, ch_led_hist) = jax.lax.scan(
             bio_sub, (state.o2_grid, state.chem_grid), None, length=cfg.n_biofvm_substeps
         )
-        po2_t = sample_field_bilinear_2d(o2_next, state.tumour_pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+        po2_t = sample_field_bilinear_2d(o2_next, state.tumour_pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
         gch_x, gch_y = compute_gradients_2d(ch_next, dx=cfg.dx_um)
-        grad_i_x = sample_field_bilinear_2d(gch_x, state.immune_pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
-        grad_i_y = sample_field_bilinear_2d(gch_y, state.immune_pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+        grad_i_x = sample_field_bilinear_2d(gch_x, state.immune_pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
+        grad_i_y = sample_field_bilinear_2d(gch_y, state.immune_pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
 
         dt = cfg.dt_macro_min
         diff_it = state.tumour_pos[None, :, :] - state.immune_pos[:, None, :]
@@ -447,7 +447,10 @@ def simulate_ozik_hard_threshold(
         chem_dir = grad_vec / grad_norm
         alpha_p = -jnp.expm1(-dt / ci.immune_persistence_time_min)
         mot_dir_next = (1.0 - alpha_p) * state.immune_mot_dir + alpha_p * params.immune_migration_bias * chem_dir
-        bound_lo, bound_hi = cfg.x_min + cfg.dx_um, cfg.x_max - cfg.dx_um
+        bound_x_lo, bound_x_hi = cfg.x_min + cfg.dx_um, cfg.x_max - cfg.dx_um
+        bound_y_lo, bound_y_hi = cfg.y_min + cfg.dx_um, cfg.y_max - cfg.dx_um
+        bound_lo_xy = jnp.asarray([bound_x_lo, bound_y_lo], dtype=jnp.float64)
+        bound_hi_xy = jnp.asarray([bound_x_hi, bound_y_hi], dtype=jnp.float64)
         t_solid = state.t_live + state.t_apop + state.t_necr
         free_ratio = state.i_free / (state.i_free + state.i_docked + 1e-12)
         n_chemo_sub = max(round(dt / 15.0), 1)
@@ -458,13 +461,13 @@ def simulate_ozik_hard_threshold(
             dist_sub = jnp.sqrt(jnp.sum(diff_sub * diff_sub, axis=-1) + 1e-10)
             solid_sub = jnp.sum(jnp.where(dist_sub <= r_attach, 1.0, 0.0) * t_solid[None, :], axis=1)
             in_contact_sub = jnp.where(solid_sub >= 0.5, 1.0, 0.0)
-            gx_c = sample_field_bilinear_2d(gch_x, ip_cur, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
-            gy_c = sample_field_bilinear_2d(gch_y, ip_cur, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+            gx_c = sample_field_bilinear_2d(gch_x, ip_cur, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
+            gy_c = sample_field_bilinear_2d(gch_y, ip_cur, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
             gv = jnp.stack([gx_c, gy_c], axis=-1)
             gn = jnp.sqrt(jnp.sum(gv * gv, axis=-1, keepdims=True) + 1e-14)
             step_dir = (1.0 - alpha_p) * state.immune_mot_dir + alpha_p * params.immune_migration_bias * (gv / gn)
             v_step = ci.immune_migration_speed_um_per_min * (free_ratio * (1.0 - in_contact_sub))[:, None] * step_dir
-            return jnp.clip(ip_cur + dt_chemo * v_step, bound_lo, bound_hi), None
+            return jnp.clip(ip_cur + dt_chemo * v_step, bound_lo_xy, bound_hi_xy), None
 
         ip_drifted, _ = jax.lax.scan(chemo_sub, state.immune_pos, None, length=n_chemo_sub)
 
@@ -483,13 +486,13 @@ def simulate_ozik_hard_threshold(
                 tp, t_rad_vec, t_alive_w, t_crep, t_cadh, rel_max_adh_dist=bp.relative_maximum_adhesion_distance
             )
             vt_wall = smooth_virtual_wall_velocity_2d(
-                tp, t_rad_vec, x_min=bound_lo, x_max=bound_hi, y_min=bound_lo, y_max=bound_hi
+                tp, t_rad_vec, x_min=bound_x_lo, x_max=bound_x_hi, y_min=bound_y_lo, y_max=bound_y_hi
             )
             vt_dock, vi_dock = elastic_docking_velocity_2d(
                 tp, ip, attach_matrix, elastic_coeff=ci.elastic_coefficient_per_min
             )
             vi_wall = smooth_virtual_wall_velocity_2d(
-                ip, i_rad_vec, x_min=bound_lo, x_max=bound_hi, y_min=bound_lo, y_max=bound_hi
+                ip, i_rad_vec, x_min=bound_x_lo, x_max=bound_x_hi, y_min=bound_y_lo, y_max=bound_y_hi
             )
             tp_n, tvp_n = adams_bashforth_position_step_2d(tp, vt_pair + vt_wall + vt_dock, tvp, dt=cfg.dt_mech_min)
             ip_n, ivp_n = adams_bashforth_position_step_2d(ip, vi_dock + vi_wall, ivp, dt=cfg.dt_mech_min)
@@ -820,11 +823,15 @@ class _SingleCMAES:
         return cand
 
     def tell(self, xs: np.ndarray, vals: np.ndarray) -> None:
-        clean_vals = np.where(np.isfinite(vals), vals, 1e12)
+        vals_arr = np.asarray(vals, dtype=np.float64)
+        finite_mask = np.isfinite(vals_arr)
+        clean_vals = np.where(finite_mask, vals_arr, np.inf)
         order = np.argsort(clean_vals)
-        if clean_vals[order[0]] < self.best_val:
+        if bool(finite_mask[order[0]]) and clean_vals[order[0]] < self.best_val:
             self.best_val = float(clean_vals[order[0]])
             self.best_x = xs[order[0]].copy()
+        if not bool(np.any(finite_mask)):
+            return
 
         top = xs[order[: self.mu]]
         old_mean = self.mean.copy()
@@ -1289,6 +1296,34 @@ def _init_neural_ode_weights(seed: int, hidden: int = 24) -> dict[str, Array]:
     }
 
 
+def _prepare_eval_grid(
+    t_init_day: float, eval_days: np.ndarray, dt_day: float
+) -> tuple[int, float, np.ndarray, np.ndarray, np.ndarray]:
+    """Validate ``eval_days >= t_init_day`` and compute linear interpolation weights on a uniform grid."""
+    if dt_day <= 0.0 or not np.isfinite(dt_day):
+        raise ValueError(f"dt_day must be finite and positive, got {dt_day}")
+    if not np.isfinite(t_init_day):
+        raise ValueError(f"t_init_day must be finite, got {t_init_day}")
+    ev = np.asarray(eval_days, dtype=np.float64)
+    if ev.ndim != 1 or ev.size == 0 or not np.all(np.isfinite(ev)):
+        raise ValueError("eval_days must be a non-empty 1D finite array")
+    if bool(np.any(ev < float(t_init_day) - 1e-12)):
+        raise ValueError(f"eval_days contains value(s) earlier than t_init_day={t_init_day}")
+    rel = np.maximum(ev - float(t_init_day), 0.0)
+    total_days = float(np.max(rel))
+    if total_days <= 1e-12:
+        zeros_i = np.zeros((ev.size,), dtype=np.int32)
+        zeros_f = np.zeros((ev.size,), dtype=np.float64)
+        return 0, 0.0, zeros_i, zeros_i, zeros_f
+    n_steps = max(int(np.ceil(total_days / float(dt_day))), 1)
+    h = total_days / float(n_steps)
+    pos = np.clip(rel / h, 0.0, float(n_steps))
+    idx0 = np.clip(np.floor(pos).astype(np.int32), 0, n_steps - 1)
+    idx1 = idx0 + 1
+    frac = pos - idx0.astype(np.float64)
+    return n_steps, h, idx0, idx1, frac
+
+
 def simulate_neural_ode_trajectory(
     weights: dict[str, Array],
     r_init_um: float,
@@ -1301,10 +1336,10 @@ def simulate_neural_ode_trajectory(
 ) -> tuple[Array, Array, Array]:
     """Integrate autonomous black-box Neural ODE ``dy/dt = MLP(y)`` from ``(R_0/350, phi_0, eta_0)``."""
     y0 = jnp.asarray([r_init_um / 350.0, init_phi, init_eta], dtype=jnp.float64)
-    total_days = float(eval_days[-1] - t_init_day)
-    n_steps = max(round(total_days / dt_day), 1)
-    h = total_days / float(n_steps)
-    idx = jnp.asarray(np.rint((eval_days - t_init_day) / h).astype(np.int32))
+    n_steps, h, idx0, idx1, frac = _prepare_eval_grid(t_init_day, eval_days, dt_day)
+    if n_steps == 0:
+        sel = jnp.broadcast_to(y0[None, :], (idx0.size, 3))
+        return sel[:, 0] * 350.0, sel[:, 1], sel[:, 2]
 
     def rhs(y: Array) -> Array:
         h1 = jnp.tanh(y @ weights["w1"] + weights["b1"])
@@ -1321,7 +1356,8 @@ def simulate_neural_ode_trajectory(
 
     _, traj = jax.lax.scan(rk4_step, y0, None, length=n_steps)
     full = jnp.concatenate([y0[None, :], traj], axis=0)
-    sel = full[idx]
+    w_frac = jnp.asarray(frac, dtype=jnp.float64)[:, None]
+    sel = (1.0 - w_frac) * full[jnp.asarray(idx0)] + w_frac * full[jnp.asarray(idx1)]
     return sel[:, 0] * 350.0, sel[:, 1], sel[:, 2]
 
 
@@ -1350,14 +1386,15 @@ def simulate_gru_trajectory(
     *,
     dt_day: float = 0.5,
 ) -> tuple[Array, Array, Array]:
-    """Roll out autoregressive black-box GRU-RNN on a uniform 0.5-day grid from ``(R_0, phi_0, eta_0)``."""
+    """Roll out autoregressive black-box GRU-RNN on a uniform grid from ``(R_0, phi_0, eta_0)``."""
     y0 = jnp.asarray([r_init_um / 350.0, init_phi, init_eta], dtype=jnp.float64)
+    n_steps, step_dt, idx0, idx1, frac = _prepare_eval_grid(t_init_day, eval_days, dt_day)
+    if n_steps == 0:
+        sel = jnp.broadcast_to(y0[None, :], (idx0.size, 3))
+        return sel[:, 0] * 350.0, sel[:, 1], sel[:, 2]
+
     hidden = weights["bz"].shape[0]
     h0 = jnp.zeros((hidden,), dtype=jnp.float64)
-    total_days = float(eval_days[-1] - t_init_day)
-    n_steps = max(round(total_days / dt_day), 1)
-    step_dt = total_days / float(n_steps)
-    idx = jnp.asarray(np.rint((eval_days - t_init_day) / step_dt).astype(np.int32))
     dt_feat = jnp.asarray([step_dt / 7.0], dtype=jnp.float64)
 
     def gru_step(carry: tuple[Array, Array], _u: None) -> tuple[tuple[Array, Array], Array]:
@@ -1374,7 +1411,8 @@ def simulate_gru_trajectory(
 
     _, traj = jax.lax.scan(gru_step, (y0, h0), None, length=n_steps)
     full = jnp.concatenate([y0[None, :], traj], axis=0)
-    sel = full[idx]
+    w_frac = jnp.asarray(frac, dtype=jnp.float64)[:, None]
+    sel = (1.0 - w_frac) * full[jnp.asarray(idx0)] + w_frac * full[jnp.asarray(idx1)]
     return sel[:, 0] * 350.0, sel[:, 1], sel[:, 2]
 
 

@@ -29,6 +29,8 @@ from typing import Any
 import jax
 import jax.numpy as jnp
 import numpy as np
+from scipy.special import ndtri
+from scipy.stats import rankdata
 
 from physicell_mads.browning_data import DaySummary
 from physicell_mads.spheroid_2d import (
@@ -73,14 +75,57 @@ def _gpu_memory_info() -> dict[str, Any]:
     return info
 
 
-def split_rhat_and_ess(chains: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Compute Vehtari et al. (2021) split-chain R-hat and Geyer autocorrelation bulk ESS.
+def _rank_normal_scores(x_2d: np.ndarray) -> np.ndarray:
+    """Blom rank-normalized normal scores (Vehtari et al. 2021, Eq. 14)."""
+    ranks = rankdata(x_2d.ravel(), method="average").reshape(x_2d.shape)
+    return np.asarray(ndtri((ranks - 0.375) / (float(x_2d.size) + 0.25)), dtype=np.float64)
 
-    Strictly refuses non-finite draws (raises ``ValueError``) and flags frozen zero-variance
-    chains with ``rhat = inf`` and ``ess = 0.0`` rather than returning a false ``1.0``.
+
+def _split_rhat_ess_1d(z_2d: np.ndarray) -> tuple[float, float]:
+    """Compute split-chain R-hat and uncapped FFT Geyer initial-monotone ESS on shape ``(ms, ns)``."""
+    ms, ns = z_2d.shape
+    chain_means = np.mean(z_2d, axis=1)
+    chain_vars = np.var(z_2d, axis=1, ddof=1)
+    w = float(np.mean(chain_vars))
+    b = float(ns * np.var(chain_means, ddof=1))
+    var_hat = ((ns - 1.0) / ns) * w + (1.0 / ns) * b
+    if w <= 1e-18 or var_hat <= 1e-18 or not (np.isfinite(w) and np.isfinite(var_hat)):
+        return float(np.inf), 0.0
+
+    rhat_val = float(np.sqrt(max(var_hat / w, 1.0)))
+
+    # Uncapped FFT autocovariance across all lags 0..ns-1 (Vehtari et al. 2021, Eq. 10)
+    centered = z_2d - chain_means[:, None]
+    n_fft = 1 << (2 * ns - 1).bit_length()
+    spec = np.fft.rfft(centered, n=n_fft, axis=1)
+    acov = np.fft.irfft(spec * np.conj(spec), n=n_fft, axis=1)[:, :ns] / float(ns)
+    mean_acov = np.mean(acov, axis=0) * (float(ns) / float(ns - 1))
+    rho = 1.0 - (w - mean_acov) / var_hat
+    rho[0] = 1.0
+
+    # Geyer initial-positive + initial-monotone pair sequence over all lags (no hard lag cap)
+    p_sum = 0.0
+    prev_pair = float("inf")
+    for lag in range(0, ns - 1, 2):
+        pair = float(rho[lag] + rho[lag + 1])
+        if pair <= 0.0:
+            break
+        pair = min(pair, prev_pair)
+        prev_pair = pair
+        p_sum += pair
+    tau = max(1.0, -1.0 + 2.0 * p_sum)
+    ess_val = float((ms * ns) / tau)
+    return rhat_val, ess_val
+
+
+def split_rhat_and_ess(chains: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Compute Vehtari et al. (2021) rank-normalized bulk+folded split R-hat and uncapped FFT Geyer ESS.
+
+    Strictly refuses non-finite draws (raises ``ValueError``) and fails closed with ``rhat = inf``
+    and ``ess = 0.0`` whenever any split chain is frozen (zero within-split variance) or degenerate.
     """
     arr = np.asarray(chains, dtype=np.float64)
-    if not np.all(np.isfinite(arr)):
+    if arr.ndim != 3 or not np.all(np.isfinite(arr)):
         raise ValueError("Non-finite draws passed to split_rhat_and_ess")
     m, n, d = arr.shape
     if m < 2 or n < 8:
@@ -88,38 +133,27 @@ def split_rhat_and_ess(chains: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
     half = n // 2
     split = np.concatenate([arr[:, :half, :], arr[:, half : 2 * half, :]], axis=0)  # (2M, half, D)
-    ms, ns, _ = split.shape
-
-    chain_means = np.mean(split, axis=1)  # (ms, D)
-    chain_vars = np.var(split, axis=1, ddof=1)  # (ms, D)
-    w = np.mean(chain_vars, axis=0)
-    b = ns * np.var(chain_means, axis=0, ddof=1)
-    var_hat = ((ns - 1.0) / ns) * w + (1.0 / ns) * b
 
     rhat = np.empty((d,), dtype=np.float64)
     ess = np.empty((d,), dtype=np.float64)
     for k in range(d):
-        if w[k] <= 1e-18 or var_hat[k] <= 1e-18:
+        raw_k = split[:, :, k]
+        raw_vars = np.var(raw_k, axis=1, ddof=1)
+        # Fail closed if any split chain is frozen (0% acceptance) or all draws are constant
+        if bool(np.any(raw_vars <= 1e-18)) or float(np.var(raw_k)) <= 1e-18:
             rhat[k] = np.inf
             ess[k] = 0.0
             continue
-        rhat[k] = float(np.sqrt(max(var_hat[k] / w[k], 1.0)))
-        s_k = split[:, :, k]
-        s_centered = s_k - np.mean(s_k, axis=1, keepdims=True)
-        v_k = var_hat[k]
-        rho_sum = 0.0
-        max_lag = min(ns - 2, 100)
-        for lag in range(1, max_lag, 2):
-            c1 = np.mean(np.sum(s_centered[:, :-lag] * s_centered[:, lag:], axis=1) / ns)
-            c2 = np.mean(np.sum(s_centered[:, : -(lag + 1)] * s_centered[:, lag + 1 :], axis=1) / ns)
-            rho1 = 1.0 - (w[k] - c1) / v_k
-            rho2 = 1.0 - (w[k] - c2) / v_k
-            pair = rho1 + rho2
-            if pair <= 0.0:
-                break
-            rho_sum += pair
-        tau = max(1.0, 1.0 + 2.0 * rho_sum)
-        ess[k] = (ms * ns) / tau
+
+        z_bulk = _rank_normal_scores(raw_k)
+        rhat_bulk, ess_bulk = _split_rhat_ess_1d(z_bulk)
+
+        folded_k = np.abs(raw_k - float(np.median(raw_k)))
+        z_fold = _rank_normal_scores(folded_k)
+        rhat_fold, ess_fold = _split_rhat_ess_1d(z_fold)
+
+        rhat[k] = max(rhat_bulk, rhat_fold)
+        ess[k] = min(ess_bulk, ess_fold)
     return rhat, ess
 
 

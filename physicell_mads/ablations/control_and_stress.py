@@ -87,20 +87,53 @@ ESCAPE_CHANNEL_NAMES = (
 def project_mean_budget_sigmoid(logits: Array, target_mean: float) -> Array:
     """Smooth ``C^infty`` projection mapping ``logits`` to ``u in (0, 1)^K`` with ``mean(u) == target_mean``.
 
-    Uses 14 safeguarded Newton steps on the strictly increasing scalar function
-    ``g(s) = mean(sigmoid(logits + s)) - target_mean = 0``.
+    Solves the strictly monotone scalar equation ``mean(sigmoid(logits + s)) = target_mean`` to
+    float64 machine precision via safeguarded bracketed Newton-bisection on the exact analytic
+    bracket ``[logit(target_mean) - max(logits), logit(target_mean) - min(logits)]``, with exact
+    implicit differentiation via ``jax.custom_jvp`` (supporting ``jvp``, ``grad``, ``vmap``, and
+    ``jit`` with zero budget drift and exact ``grad(mean(u)) == 0``).
     """
-    s0 = jnp.asarray(np.log(target_mean / (1.0 - target_mean)), dtype=jnp.float64) - jnp.mean(logits)
+    m = float(target_mean)
+    if not (0.0 < m < 1.0):
+        raise ValueError(f"target_mean must lie strictly in (0, 1), got {target_mean}")
+    logit_m = float(np.log(m / (1.0 - m)))
 
-    def newton_step(s: Array, _u: None) -> tuple[Array, None]:
-        p = jax.nn.sigmoid(logits + s)
-        g = jnp.mean(p) - target_mean
-        gp = jnp.maximum(jnp.mean(p * (1.0 - p)), 1e-10)
-        ds = jnp.clip(-g / gp, -3.0, 3.0)
-        return s + ds, None
+    @jax.custom_jvp
+    def _solve(z: Array) -> Array:
+        z64 = jnp.asarray(z, dtype=jnp.float64)
+        lo0 = jnp.asarray(logit_m, dtype=jnp.float64) - jnp.max(z64)
+        hi0 = jnp.asarray(logit_m, dtype=jnp.float64) - jnp.min(z64)
+        s0 = 0.5 * (lo0 + hi0)
 
-    s_star, _ = jax.lax.scan(newton_step, s0, None, length=14)
-    return jax.nn.sigmoid(logits + s_star)
+        def step(carry: tuple[Array, Array, Array], _u: None) -> tuple[tuple[Array, Array, Array], None]:
+            lo, hi, s = carry
+            p = jax.nn.sigmoid(z64 + s)
+            g = jnp.mean(p) - m
+            gp = jnp.mean(p * (1.0 - p))
+            lo_n = jnp.where(g < 0.0, s, lo)
+            hi_n = jnp.where(g > 0.0, s, hi)
+            safe_gp = jnp.where(gp > 1e-14, gp, 1.0)
+            s_newt = s - g / safe_gp
+            use_newt = (gp > 1e-14) & (s_newt > lo_n) & (s_newt < hi_n)
+            s_next = jnp.where(use_newt, s_newt, 0.5 * (lo_n + hi_n))
+            return (lo_n, hi_n, s_next), None
+
+        (_, _, s_star), _ = jax.lax.scan(step, (lo0, hi0, s0), None, length=64)
+        return jax.nn.sigmoid(z64 + s_star)
+
+    @_solve.defjvp
+    def _solve_jvp(primals: tuple[Array], tangents: tuple[Array]) -> tuple[Array, Array]:
+        (z,) = primals
+        (z_dot,) = tangents
+        u = _solve(z)
+        w = u * (1.0 - u)
+        w_sum = jnp.sum(w)
+        safe_w_sum = jnp.where(w_sum > 0.0, w_sum, 1.0)
+        s_dot = -jnp.where(w_sum > 0.0, jnp.sum(w * z_dot) / safe_w_sum, 0.0)
+        u_dot = w * (z_dot + s_dot)
+        return u, u_dot
+
+    return _solve(logits)
 
 
 def simulate_ozik_dynamic_schedule(
@@ -337,7 +370,7 @@ def _simulate_ozik_escaped(
             t_o2_upt,
             dt=cfg.dt_biofvm_min,
             x_min=cfg.x_min,
-            y_min=cfg.x_min,
+            y_min=cfg.y_min,
             dx=cfg.dx_um,
             voxel_volume=cfg.voxel_volume_um3,
             bilinear=True,
@@ -353,7 +386,7 @@ def _simulate_ozik_escaped(
             i_o2_upt,
             dt=cfg.dt_biofvm_min,
             x_min=cfg.x_min,
-            y_min=cfg.x_min,
+            y_min=cfg.y_min,
             dx=cfg.dx_um,
             voxel_volume=cfg.voxel_volume_um3,
             bilinear=True,
@@ -370,7 +403,7 @@ def _simulate_ozik_escaped(
             t_zeros,
             dt=cfg.dt_biofvm_min,
             x_min=cfg.x_min,
-            y_min=cfg.x_min,
+            y_min=cfg.y_min,
             dx=cfg.dx_um,
             voxel_volume=cfg.voxel_volume_um3,
             bilinear=True,
@@ -394,10 +427,10 @@ def _simulate_ozik_escaped(
         (o2_next, ch_next), (o2_led_hist, ch_led_hist) = jax.lax.scan(
             bio_sub, (state.o2_grid, state.chem_grid), None, length=cfg.n_biofvm_substeps
         )
-        po2_t = sample_field_bilinear_2d(o2_next, state.tumour_pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+        po2_t = sample_field_bilinear_2d(o2_next, state.tumour_pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
         gch_x, gch_y = compute_gradients_2d(ch_next, dx=cfg.dx_um)
-        grad_i_x = sample_field_bilinear_2d(gch_x, state.immune_pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
-        grad_i_y = sample_field_bilinear_2d(gch_y, state.immune_pos, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+        grad_i_x = sample_field_bilinear_2d(gch_x, state.immune_pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
+        grad_i_y = sample_field_bilinear_2d(gch_y, state.immune_pos, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
 
         dt = cfg.dt_macro_min
         diff_it = state.tumour_pos[None, :, :] - state.immune_pos[:, None, :]
@@ -480,7 +513,10 @@ def _simulate_ozik_escaped(
         chem_dir = grad_vec / grad_norm
         alpha_p = -jnp.expm1(-dt / ci.immune_persistence_time_min)
         mot_dir_next = (1.0 - alpha_p) * state.immune_mot_dir + alpha_p * p_eff.immune_migration_bias * chem_dir
-        bound_lo, bound_hi = cfg.x_min + cfg.dx_um, cfg.x_max - cfg.dx_um
+        bound_x_lo, bound_x_hi = cfg.x_min + cfg.dx_um, cfg.x_max - cfg.dx_um
+        bound_y_lo, bound_y_hi = cfg.y_min + cfg.dx_um, cfg.y_max - cfg.dx_um
+        bound_lo_xy = jnp.asarray([bound_x_lo, bound_y_lo], dtype=jnp.float64)
+        bound_hi_xy = jnp.asarray([bound_x_hi, bound_y_hi], dtype=jnp.float64)
         t_solid = state.t_live + state.t_apop + state.t_necr
         free_ratio = state.i_free / (state.i_free + state.i_docked + 1e-12)
         n_chemo_sub = max(round(dt / 15.0), 1)
@@ -497,17 +533,17 @@ def _simulate_ozik_escaped(
                     jax.nn.sigmoid((r_attach - dist_sub) / cfg.contact_width_um) * t_solid[None, :], axis=1
                 )
                 in_contact_sub = jax.nn.sigmoid((solid_sub - 0.5) / 0.15)
-            gx_c = sample_field_bilinear_2d(gch_x, ip_cur, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
-            gy_c = sample_field_bilinear_2d(gch_y, ip_cur, x_min=cfg.x_min, y_min=cfg.x_min, dx=cfg.dx_um)
+            gx_c = sample_field_bilinear_2d(gch_x, ip_cur, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
+            gy_c = sample_field_bilinear_2d(gch_y, ip_cur, x_min=cfg.x_min, y_min=cfg.y_min, dx=cfg.dx_um)
             gv = jnp.stack([gx_c, gy_c], axis=-1)
             gn = jnp.sqrt(jnp.sum(gv * gv, axis=-1, keepdims=True) + 1e-14)
             step_dir = (1.0 - alpha_p) * state.immune_mot_dir + alpha_p * p_eff.immune_migration_bias * (gv / gn)
             v_step = ci.immune_migration_speed_um_per_min * (free_ratio * (1.0 - in_contact_sub))[:, None] * step_dir
             nxt = ip_cur + dt_chemo * v_step
             return (
-                jnp.clip(nxt, bound_lo, bound_hi)
+                jnp.clip(nxt, bound_lo_xy, bound_hi_xy)
                 if hard_thresholds
-                else _smooth_box(nxt, bound_lo, bound_hi, width=2.0)
+                else _smooth_box(nxt, bound_lo_xy, bound_hi_xy, width=2.0)
             ), None
 
         ip_drifted, _ = jax.lax.scan(chemo_sub, state.immune_pos, None, length=n_chemo_sub)
@@ -528,13 +564,13 @@ def _simulate_ozik_escaped(
                 tp, t_rad_vec, t_alive_w, t_crep, t_cadh, rel_max_adh_dist=bp.relative_maximum_adhesion_distance
             )
             vt_wall = smooth_virtual_wall_velocity_2d(
-                tp, t_rad_vec, x_min=bound_lo, x_max=bound_hi, y_min=bound_lo, y_max=bound_hi
+                tp, t_rad_vec, x_min=bound_x_lo, x_max=bound_x_hi, y_min=bound_y_lo, y_max=bound_y_hi
             )
             vt_dock, vi_dock = elastic_docking_velocity_2d(
                 tp, ip, attach_matrix, elastic_coeff=ci.elastic_coefficient_per_min
             )
             vi_wall = smooth_virtual_wall_velocity_2d(
-                ip, i_rad_vec, x_min=bound_lo, x_max=bound_hi, y_min=bound_lo, y_max=bound_hi
+                ip, i_rad_vec, x_min=bound_x_lo, x_max=bound_x_hi, y_min=bound_y_lo, y_max=bound_y_hi
             )
             tp_n, tvp_n = adams_bashforth_position_step_2d(tp, vt_pair + vt_wall + vt_dock, tvp, dt=cfg.dt_mech_min)
             ip_n, ivp_n = adams_bashforth_position_step_2d(ip, vi_dock + vi_wall, ivp, dt=cfg.dt_mech_min)
